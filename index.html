@@ -43,11 +43,16 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 .gbox{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:32px;box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}
 .gbox h1{font-size:30px;color:var(--sea)}
 .gbox .btn{width:100%;margin-top:18px}
+.glogo{display:block;width:min(260px,80%);height:auto;margin:0 auto 18px}
+.slogo{display:block;background:#fffdf8;border-radius:12px;padding:10px 12px;margin:0 4px 12px}
+.slogo img{display:block;width:100%;height:auto}
+.slogo small{display:block;text-align:center;color:#0f4c4a;font-weight:700;font-size:13px;margin-top:6px}
 .link{all:unset;cursor:pointer;color:var(--sea);font-size:14px;text-decoration:underline;margin-top:12px;display:inline-block}
 </style>
 <section id="gate" class="gate">
   <div class="gbox">
-    <h1>لوحة تحكم مواقع النعيم</h1>
+    <img class="glogo" src="https://ammar2525.github.io/naim-apple-sample/img/logo-color.webp" alt="مركز النعيم الثقافي والتراثي">
+    <h1 style="text-align:center">لوحة تحكم مواقع النعيم</h1>
     <form id="loginForm">
       <p class="hint">ادخل ببريدك وكلمة المرور.</p>
       <label for="lEmail">البريد الإلكتروني</label><input id="lEmail" type="email" autocomplete="username" dir="ltr" required>
@@ -84,11 +89,11 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 .top h1{font-size:28px;flex:1 1 200px}
 .note{padding:12px 16px;border-radius:12px;background:var(--soft);margin-bottom:14px;font-size:15px}
 .note.w{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
-@media(max-width:820px){.app{grid-template-columns:1fr}.side{position:static;height:auto;padding:10px}.side h2{padding-bottom:4px}.nav{flex-direction:row;overflow-x:auto;gap:2px}.nav button{white-space:nowrap;gap:6px}.who{display:flex;gap:10px;align-items:center;justify-content:space-between;border:0;padding:6px 10px}.who .btn{width:auto;margin:0}}
+@media(max-width:820px){.slogo{max-width:220px}.app{grid-template-columns:1fr}.side{position:static;height:auto;padding:10px}.side h2{padding-bottom:4px}.nav{flex-direction:row;overflow-x:auto;gap:2px}.nav button{white-space:nowrap;gap:6px}.who{display:flex;gap:10px;align-items:center;justify-content:space-between;border:0;padding:6px 10px}.who .btn{width:auto;margin:0}}
 </style>
 <div id="app" class="app hidden">
   <aside class="side">
-    <h2>مواقع النعيم</h2>
+    <div class="slogo"><img src="https://ammar2525.github.io/naim-apple-sample/img/logo-color.webp" alt="مركز النعيم الثقافي والتراثي"><small>لوحة تحكم مواقع النعيم</small></div>
     <nav class="nav" id="nav"></nav>
     <div class="who"><div><b id="meName"></b><div id="meRole" style="opacity:.8"></div></div><div><button class="btn s" id="chPass">تغيير كلمة المرور</button><button class="btn s" id="logout">خروج</button></div></div>
   </aside>

@@ -227,6 +227,8 @@ const GROUP_NAME={zeraa_img:'الزراعة',ships:'السفن',tools:'معدا�
 function albumScope(){const s=St.me?.sites||[];if(isAdmin()||s.includes('*')||s.includes('album:*'))return null;return new Set(Object.keys(GROUP_PAGE).filter(g=>s.includes(GROUP_PAGE[g])))}
 const scoped=()=>Ed.page==='album'&&albumScope()!==null;
 const itemAllowed=it=>!scoped()||(!!it&&!!it.g&&albumScope().has(it.g));
+/* المسؤول يعدّل المحتوى فقط: العناوين الرئيسية وقوائم الموقع وتذييله للمدير العام */
+const locked=it=>!isAdmin()&&!!it&&(/^h[12]$/.test(it.tag)||!!it.hd);
 const pageOf=id=>St.pages.find(p=>p.id===id);
 const pageName=id=>pageOf(id)?.name||id;
 const registry=()=>St.pages.filter(p=>p.path).sort((a,b)=>(a.group||'').localeCompare(b.group||'','ar')||(a.order||0)-(b.order||0));
@@ -296,7 +298,7 @@ V.home=()=>{
     <div class="stat"><b>${pend.length}</b>${isAdmin()?'طلبات تنتظر اعتمادك':'طلباتك قيد الاعتماد'}</div>
     ${isAdmin()?`<div class="stat"><b>${St.users.filter(u=>u.active).length}</b>المسؤولون النشطون</div>`:''}
   </div>
-  <div class="panel"><h3>كيف أعدّل صفحة؟</h3><p class="hint" style="margin:0">افتح «تحرير الصفحات»، واختر الصفحة، ثم اضغط على أي نص فيها. يظهر لك مربع على الجانب تعدّل فيه النص أو حجمه أو لونه، أو تخفيه، أو تضيف فقرة بعده. لا يتغير الموقع حتى تضغط «${isAdmin()?'نشر التعديلات':'إرسال للاعتماد'}».</p></div>
+  <div class="panel"><h3>كيف أعدّل صفحة؟</h3><p class="hint" style="margin:0">افتح «تحرير الصفحات»، واختر الصفحة، ثم اضغط على أي نص فيها. يظهر لك مربع على الجانب تعدّل فيه النص أو حجمه أو لونه، أو تخفيه، أو تضيف فقرة أو صورة بعده، أو تستبدل الصورة. لا يتغير الموقع حتى تضغط «${isAdmin()?'نشر التعديلات':'إرسال للاعتماد'}».</p></div>
   <div class="panel"><h3>الصفحات</h3>${groupedPages(pg,p=>`<button class="btn s" data-open="${esc(p.id)}">تحرير</button>`)}</div>`;
   $('#view').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{Ed.want=b.dataset.open;St.tab='edit';render()});
 };
@@ -362,33 +364,38 @@ function drawProps(){
   let sel='';
   const sc=scoped(),scope=sc?albumScope():null;
   const allowedSel=!Ed.sel||!sc||(Ed.sel.startsWith('add:')?((Ed.draft.adds||{})[Ed.sel.slice(4)]||{}).g&&scope.has(Ed.draft.adds[Ed.sel.slice(4)].g):itemAllowed(curItem()));
-  if(Ed.sel&&!allowedSel){sel=`<div class="note w">هذا العنصر خارج صلاحيتك. في ألبوم الصور تعدّل فقط صور: ${esc([...scope].map(g=>GROUP_NAME[g]||pageName(GROUP_PAGE[g])).join('، ')||'لا شيء من صفحاتك')}.</div>`}
+  const lockedSel=!!Ed.sel&&!Ed.sel.startsWith('add:')&&locked(curItem());
+  if(lockedSel){sel=`<div class="note w">العناوين الرئيسية وقوائم الموقع وتذييله يعدّلها المدير العام فقط. تستطيع تعديل المحتوى: الفقرات والنصوص والصور.</div>`}
+  else if(Ed.sel&&!allowedSel){sel=`<div class="note w">هذا العنصر خارج صلاحيتك. في ألبوم الصور تعدّل فقط صور: ${esc([...scope].map(g=>GROUP_NAME[g]||pageName(GROUP_PAGE[g])).join('، ')||'لا شيء من صفحاتك')}.</div>`}
   else if(Ed.sel){
     const isAdd=Ed.sel.startsWith('add:'),aid=Ed.sel.slice(4),it=curItem();
     const e=isAdd?(D.adds[aid]||{}):(D.edits[Ed.sel]||{});
     const full=isAdd?'':(it?(it.full??it.x):'');
     const truncated=!isAdd&&it&&it.full===undefined&&(it.x||'').length>=160;
     const txt=typeof e.t==='string'?e.t:full;
+    const isImgItem=!isAdd&&it&&it.tag==='img',isImgAdd=isAdd&&e.tag==='img';
+    const imgCtl=`<div class="row" style="margin-top:12px"><label class="btn s" style="display:inline-flex;align-items:center;cursor:pointer">${e.img?'تغيير الصورة':isImgItem?'استبدال الصورة':isImgAdd?'تغيير الصورة':'وضع صورة مكانه'}<input type="file" accept="image/*" id="pImg" hidden></label>${e.img&&!isAdd?'<button class="btn s" id="pImgX">إلغاء الصورة الجديدة</button>':''}<label class="btn s" style="display:inline-flex;align-items:center;cursor:pointer">+ إضافة صورة بعده<input type="file" accept="image/*" id="pAddImg" hidden></label></div>`;
     sel=`<div class="selbox">${isAdd?'فقرة مضافة':'العنصر المحدد'} <span class="tag" dir="ltr">${esc(isAdd?'p':(it?.tag||''))}</span></div>
-    <label for="pT">النص</label>${truncated?'<p class="hint">هذا النص طويل، ولا يمكن تعديله قبل تحويل الصفحة إلى اللوحة الجديدة. تستطيع تغيير حجمه ولونه أو إخفاءه.</p>':`<textarea id="pT">${esc(txt)}</textarea>`}
-    <div class="row" style="margin-top:12px"><label for="pFs">حجم الخط (بكسل)</label><input id="pFs" type="number" min="10" max="80" style="width:90px" value="${esc(e.fs||'')}" placeholder="كما هو"></div>
+    ${isImgItem?`<p class="hint">صورة في الصفحة${e.img?' (اخترت صورة جديدة لها)':''}.</p>`:`<label for="pT">${isImgAdd?'وصف الصورة (اختياري)':'النص'}</label>`}${isImgItem?'':truncated?'<p class="hint">هذا النص طويل، ولا يمكن تعديله قبل تحويل الصفحة إلى اللوحة الجديدة. تستطيع تغيير حجمه ولونه أو إخفاءه.</p>':`<textarea id="pT">${esc(txt)}</textarea>`}
+    ${imgCtl}
+    <div class="row" style="margin-top:12px${isImgItem||isImgAdd?';display:none':''}"><label for="pFs">حجم الخط (بكسل)</label><input id="pFs" type="number" min="10" max="80" style="width:90px" value="${esc(e.fs||'')}" placeholder="كما هو"></div>
     <div class="row" style="margin-top:10px"><label>لون النص</label><input id="pC" type="color" value="${esc(e.c||'#1d2423')}"><button class="btn s" id="pCx">${e.c?'إلغاء اللون':'بلا تغيير'}</button></div>
     <div class="row" style="margin-top:10px"><label>الخلفية</label><input id="pBg" type="color" value="${esc(e.bg||'#ffffff')}"><button class="btn s" id="pBgx">${e.bg?'إلغاء الخلفية':'بلا تغيير'}</button></div>
     <label class="switch" style="margin-top:12px"><input type="checkbox" id="pDel" ${e.del?'checked':''}> إخفاء هذا العنصر من الصفحة</label>
     <div class="row" style="margin-top:12px"><button class="btn s" id="pAdd">+ إضافة فقرة بعده</button>${isAdd?'<button class="btn s d" id="pRm">حذف الفقرة المضافة</button>':(D.edits[Ed.sel]?'<button class="btn s" id="pUndo">التراجع عن تعديل هذا العنصر</button>':'')}</div>`;
-  }else sel=`<p class="hint">اضغط على أي نص أو عنوان أو زر في الصفحة لتعديله.${sc?` في ألبوم الصور تعدّل فقط أوصاف صور: ${esc([...scope].map(g=>GROUP_NAME[g]||pageName(GROUP_PAGE[g])).join('، ')||'لا شيء من صفحاتك')}.`:''}</p>`;
+  }else sel=`<p class="hint">اضغط على أي نص أو عنوان أو زر في الصفحة لتعديله.${isAdmin()?'':' العناوين الرئيسية وقوائم الموقع يعدّلها المدير العام فقط.'}${sc?` في ألبوم الصور تعدّل فقط أوصاف صور: ${esc([...scope].map(g=>GROUP_NAME[g]||pageName(GROUP_PAGE[g])).join('، ')||'لا شيء من صفحاتك')}.`:''}</p>`;
   const nE=Object.keys(D.edits).length,nA=Object.keys(D.adds).length,nV=Object.keys(D.vars).length;
   if(Ed.docId&&(!Ed.page||!canPage(Ed.page))){P.innerHTML=`<h3>صفحة غير متاحة</h3><p class="hint">هذه الصفحة ${Ed.page?'ليست ضمن الصفحات المسموح لك بتعديلها':'غير مضافة إلى اللوحة'}. ارجع إلى صفحة من القائمة أعلاه.</p>`;return}
   P.innerHTML=`<h3>${esc(pageName(Ed.page))}</h3><div id="edWarn"></div>${sel}<hr class="sep">
-  <details ${sc?'hidden':''}><summary style="cursor:pointer;font-weight:500">ألوان الصفحة العامة${nV?` (${nV} معدّل)`:''}</summary>${Ed.vars.length?`<p class="hint">ألوان التصميم الأساسية. تغيير لون يغيّره في كل مكان يُستخدم فيه.</p><div class="vars">${Ed.vars.map(v=>`<input type="color" data-var="${esc(v.n)}" value="${esc(D.vars[v.n]||v.hex)}" aria-label="${esc(v.n)}"><span>${esc(v.n)}${D.vars[v.n]?' ✎':''}</span>`).join('')}</div><button class="btn s" id="vReset" style="margin-top:10px">إرجاع الألوان الأصلية</button>`:'<p class="hint">لا توجد ألوان عامة قابلة للتغيير في هذه الصفحة.</p>'}
+  <details ${sc||!isAdmin()?'hidden':''}><summary style="cursor:pointer;font-weight:500">ألوان الصفحة العامة${nV?` (${nV} معدّل)`:''}</summary>${Ed.vars.length?`<p class="hint">ألوان التصميم الأساسية. تغيير لون يغيّره في كل مكان يُستخدم فيه.</p><div class="vars">${Ed.vars.map(v=>`<input type="color" data-var="${esc(v.n)}" value="${esc(D.vars[v.n]||v.hex)}" aria-label="${esc(v.n)}"><span>${esc(v.n)}${D.vars[v.n]?' ✎':''}</span>`).join('')}</div><button class="btn s" id="vReset" style="margin-top:10px">إرجاع الألوان الأصلية</button>`:'<p class="hint">لا توجد ألوان عامة قابلة للتغيير في هذه الصفحة.</p>'}
     <div class="row" style="margin-top:12px"><label for="zm">تكبير الصفحة</label><select id="zm" style="width:auto">${[0.9,1,1.1,1.2].map(z=>`<option value="${z}" ${(+D.zoom||1)===z?'selected':''}>${Math.round(z*100)}%</option>`).join('')}</select></div></details>
   <hr class="sep"><div id="chgBox"></div>
   <div class="savebar"><button class="btn p" id="pSave" ${Ed.dirty()?'':'disabled'}>${isAdmin()?'نشر التعديلات':'إرسال للاعتماد'}</button><button class="btn" id="pDiscard" ${Ed.dirty()?'':'disabled'}>إلغاء ما لم يُحفظ</button></div>`;
   drawWarn();drawChg();
   const E=()=>{if(Ed.sel.startsWith('add:'))return D.adds[Ed.sel.slice(4)];const it=curItem();return D.edits[Ed.sel]||(D.edits[Ed.sel]={o:it?it.o:''})};
-  const clean=()=>{if(!Ed.sel.startsWith('add:')){const e=D.edits[Ed.sel];if(e&&!('t' in e)&&!e.fs&&!e.c&&!e.bg&&!e.del)delete D.edits[Ed.sel]}};
+  const clean=()=>{if(!Ed.sel.startsWith('add:')){const e=D.edits[Ed.sel];if(e&&!('t' in e)&&!e.fs&&!e.c&&!e.bg&&!e.del&&!e.img)delete D.edits[Ed.sel]}};
   const live=()=>{clean();Ed.send({type:'cms:apply',data:D});const s=$('#pSave'),x=$('#pDiscard');if(s){s.disabled=!Ed.dirty();x.disabled=!Ed.dirty()}drawChg()};
-  if(Ed.sel&&allowedSel){
+  if(Ed.sel&&allowedSel&&!lockedSel){
     const it=curItem();
     $('#pT')?.addEventListener('input',e=>{const o=E(),v=e.target.value;if(!Ed.sel.startsWith('add:')&&it&&v===(it.full??it.x))delete o.t;else o.t=v;live()});
     $('#pFs').onchange=e=>{const o=E();if(e.target.value)o.fs=+e.target.value;else delete o.fs;live();drawProps()};
@@ -400,27 +407,42 @@ function drawProps(){
     $('#pAdd').onclick=()=>{const id=now().toString(36);const it2=curItem();D.adds[id]={after:Ed.sel,o:Ed.sel.startsWith('add:')?'':(it2?it2.o:''),tag:'p',t:'نص جديد',at:now()};if(sc)D.adds[id].g=Ed.sel.startsWith('add:')?(D.adds[Ed.sel.slice(4)]||{}).g:(it2||{}).g;Ed.sel='add:'+id;Ed.push();setTimeout(()=>Ed.send({type:'cms:select',key:Ed.sel}),300)};
     $('#pRm')?.addEventListener('click',()=>{const id=Ed.sel.slice(4);Object.values(D.adds).forEach(a=>{if(a.after==='add:'+id)a.after=D.adds[id].after,a.o=D.adds[id].o});delete D.adds[id];Ed.sel=null;Ed.push()});
     $('#pUndo')?.addEventListener('click',()=>{delete D.edits[Ed.sel];Ed.push()});
+    $('#pImg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const id=await uploadImg(f);E().img=id;live();drawProps()}catch(er){toast(msg(er))}};
+    $('#pImgX')?.addEventListener('click',()=>{delete E().img;live();drawProps()});
+    $('#pAddImg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const img=await uploadImg(f);const nid=now().toString(36),it2=curItem();D.adds[nid]={after:Ed.sel,o:Ed.sel.startsWith('add:')?'':(it2?it2.o:''),tag:'img',img,t:'',at:now()};if(sc)D.adds[nid].g=Ed.sel.startsWith('add:')?(D.adds[Ed.sel.slice(4)]||{}).g:(it2||{}).g;Ed.sel='add:'+nid;Ed.push()}catch(er){toast(msg(er))}};
   }
-  if(sc){$('#zm')?.closest('details')?.remove()}
+  if(sc||!isAdmin()){$('#zm')?.closest('details')?.remove()}
   P.querySelectorAll('[data-var]').forEach(i=>{i.oninput=()=>{D.vars[i.dataset.var]=i.value;live()};i.onchange=drawProps});
   $('#vReset')?.addEventListener('click',()=>{D.vars={};Ed.push()});
   $('#zm')&&($('#zm').onchange=e=>{const z=+e.target.value;if(z===1)delete D.zoom;else D.zoom=z;Ed.push()});
   $('#pDiscard').onclick=()=>confirmBox('إلغاء كل التعديلات التي لم تُحفظ في هذه الصفحة؟',()=>{Ed.draft=clone(Ed.pub);Ed.sel=null;Ed.req=null;$('#edReq').innerHTML='';Ed.push()},'نعم، ألغِها');
   $('#pSave').onclick=saveEdit;
 }
+async function compress(file){
+  const bmp=await createImageBitmap(file);let max=1600,q=0.82;
+  for(let i=0;i<7;i++){const sc=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+    let out=c.toDataURL('image/webp',q);if(!out.startsWith('data:image/webp'))out=c.toDataURL('image/jpeg',q);
+    if(out.length<800000)return {data:out,w:c.width,h:c.height};max=Math.round(max*.8);q=Math.max(.5,q-.07)}
+  throw{message:'الصورة كبيرة جداً حتى بعد الضغط. جرّب صورة أصغر.'}}
+async function uploadImg(file){
+  if(!file||!/^image\//.test(file.type))throw{message:'اختر ملف صورة.'};
+  toast('جارٍ تجهيز الصورة ورفعها…');const {data,w,h}=await compress(file);
+  const id=await API.add('images',{data,w,h,page:Ed.page||'',by:St.me.uid,byName:St.me.name,at:now()});
+  Ed.send({type:'cms:img',id,url:data});toast('رُفعت الصورة. تظهر في المعاينة، ولا تُنشر قبل الحفظ.');return id}
 function drawChg(){
   const B=$('#chgBox');if(!B)return;const D=Ed.draft,nE=Object.keys(D.edits||{}).length,nA=Object.keys(D.adds||{}).length,nV=Object.keys(D.vars||{}).length;
   B.innerHTML=`<b>التعديلات على هذه الصفحة: ${nE+nA+nV+(D.zoom&&+D.zoom!==1?1:0)}</b>
-  <ul class="chg">${Object.entries(D.edits||{}).map(([k,e])=>`<li><button class="link" data-goto="${esc(k)}">${e.del?'إخفاء: ':''}${esc((e.o||k).slice(0,50))}</button>${typeof e.t==='string'?`<br>← ${esc(e.t.slice(0,80))}`:''}</li>`).join('')}${Object.entries(D.adds||{}).map(([id,a])=>`<li><button class="link" data-goto="add:${esc(id)}">فقرة مضافة:</button> ${esc((a.t||'').slice(0,80))}</li>`).join('')}</ul>`;
+  <ul class="chg">${Object.entries(D.edits||{}).map(([k,e])=>`<li><button class="link" data-goto="${esc(k)}">${e.del?'إخفاء: ':''}${e.img?'صورة جديدة: ':''}${esc((e.o||k).slice(0,50))}</button>${typeof e.t==='string'?`<br>← ${esc(e.t.slice(0,80))}`:''}</li>`).join('')}${Object.entries(D.adds||{}).map(([id,a])=>`<li><button class="link" data-goto="add:${esc(id)}">${a.tag==='img'?'صورة مضافة':'فقرة مضافة:'}</button> ${esc((a.t||'').slice(0,80))}</li>`).join('')}</ul>`;
   B.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{Ed.sel=b.dataset.goto;Ed.send({type:'cms:select',key:Ed.sel});drawProps()});
 }
 function describe(before,after){
   const b=norm(before),a=norm(after),out=[];
   const keys=new Set([...Object.keys(b.edits),...Object.keys(a.edits)]);
   keys.forEach(k=>{const x=b.edits[k],y=a.edits[k];if(JSON.stringify(x)===JSON.stringify(y))return;const o=(y||x).o||k;
-    if(!y)out.push(`إلغاء تعديل «${o}»`);else if(y.del&&!(x&&x.del))out.push(`إخفاء «${o}»`);else if(typeof y.t==='string'&&y.t!==(x&&x.t))out.push(`«${o}» ← «${y.t.slice(0,120)}»`);else out.push(`تنسيق «${o}»`)});
+    if(!y)out.push(`إلغاء تعديل «${o}»`);else if(y.img&&y.img!==(x&&x.img))out.push(`صورة جديدة مكان «${o}»`);else if(y.del&&!(x&&x.del))out.push(`إخفاء «${o}»`);else if(typeof y.t==='string'&&y.t!==(x&&x.t))out.push(`«${o}» ← «${y.t.slice(0,120)}»`);else out.push(`تنسيق «${o}»`)});
   const ak=new Set([...Object.keys(b.adds),...Object.keys(a.adds)]);
-  ak.forEach(k=>{const x=b.adds[k],y=a.adds[k];if(JSON.stringify(x)===JSON.stringify(y))return;out.push(!y?`حذف فقرة مضافة «${(x.t||'').slice(0,60)}»`:x?`تعديل فقرة مضافة ← «${(y.t||'').slice(0,120)}»`:`إضافة فقرة «${(y.t||'').slice(0,120)}»`)});
+  ak.forEach(k=>{const x=b.adds[k],y=a.adds[k];if(JSON.stringify(x)===JSON.stringify(y))return;out.push(!y?(x.tag==='img'?'حذف صورة مضافة':`حذف فقرة مضافة «${(x.t||'').slice(0,60)}»`):(y.tag==='img'&&!x)?'إضافة صورة':x?`تعديل فقرة مضافة ← «${(y.t||'').slice(0,120)}»`:`إضافة فقرة «${(y.t||'').slice(0,120)}»`)});
   if(JSON.stringify(b.vars)!==JSON.stringify(a.vars))out.push('تغيير ألوان الصفحة العامة');
   if((b.zoom||1)!==(a.zoom||1))out.push('تغيير تكبير الصفحة');
   return out;

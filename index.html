@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>لوحة تحكم مواقع النعيم</title>
-<meta name="claude:search" content="لوحة تحكم عربية بسيطة لإدارة عدة مواقع من مكان واحد: تعديل المحتوى والنصوص والألوان، وإضافة المسؤولين بصلاحيات محددة، واعتماد التعديلات قبل نشرها. فيها وضع تجريبي للمعاينة، وتعمل فعلياً عند ربطها بقاعدة بيانات Firebase.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: هادئ وعملي، كأداة يومية لا تحتاج شرحاً
-   IDEA: دفتر سجلّ المركز — كل تعديل سطر يُعتمد بتوقيع المدير
-   PICTURE: الأداة نفسها؛ شريط جانبي بلون البحر وقائمة المحتوى في الوسط
-   COLOUR and TYPE: أخضر بحري عميق #0f4c4a، رملي #f6f1e7، مرجاني للتنبيه #d9653b؛ IBM Plex Sans Arabic
-   LAYOUT: شريط جانبي ثابت، محتوى في عمود واحد، نوافذ تعديل هادئة؛ على الهاتف يصير الشريط أفقياً */
-:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#0d1615);--card:light-dark(#fffdf8,#15211f);--ink:light-dark(#1d2423,#e9efed);--mute:light-dark(#5d6866,#9fb0ad);--line:light-dark(#e3dccd,#26332f);--sea:light-dark(#0f4c4a,#5fb3a8);--seaInk:#fff;--side:light-dark(#0f4c4a,#0a2422);--warn:#d9653b;--ok:light-dark(#2e7d4f,#6fcf97);--soft:light-dark(#e8f1ef,#1b2c29)}
+/* VOICE: هادئ وعملي، أداة يومية لا تحتاج شرحاً
+   IDEA: دفتر سجلّ المركز — كل تعديل يُعتمد بتوقيع المدير
+   PICTURE: الصفحة الحقيقية نفسها داخل اللوحة، يضغط المستخدم على النص فيعدّله
+   COLOUR and TYPE: أخضر بحري #0f4c4a، رملي #f6f1e7، مرجاني للتنبيه #d9653b؛ IBM Plex Sans Arabic
+   LAYOUT: شريط جانبي، ومحرر بعمودين: الصفحة ولوحة الخصائص؛ على الهاتف يتراكبان */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#0d1615);--card:light-dark(#fffdf8,#15211f);--ink:light-dark(#1d2423,#e9efed);--mute:light-dark(#5d6866,#9fb0ad);--line:light-dark(#e3dccd,#26332f);--sea:light-dark(#0f4c4a,#5fb3a8);--seaInk:light-dark(#fff,#0d1615);--side:light-dark(#0f4c4a,#0a2422);--warn:#d9653b;--ok:light-dark(#2e7d4f,#6fcf97);--soft:light-dark(#e8f1ef,#1b2c29)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}
+h1,h2,h3,h4{line-height:1.25;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--warn);outline-offset:2px}
@@ -25,11 +25,14 @@ button{cursor:pointer}
 .btn.p{background:var(--sea);border-color:var(--sea);color:var(--seaInk)}
 .btn.d{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
 .btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
 input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-textarea{min-height:120px;resize:vertical}
+input[type=color]{padding:4px;width:56px}
+textarea{min-height:110px;resize:vertical}
 label{display:block;font-weight:500;margin:14px 0 6px}
 .hint{color:var(--mute);font-size:14px}
 .hidden{display:none!important}
+.err{color:var(--warn);font-size:14px;margin-top:10px;min-height:1em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -40,40 +43,33 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 .gbox{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:32px;box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}
 .gbox h1{font-size:30px;color:var(--sea)}
 .gbox .btn{width:100%;margin-top:18px}
-.demo{margin-top:22px;padding:14px;border-radius:12px;background:var(--soft);font-size:14px}
-.demo .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.demo .btn{width:auto;margin:0;flex:1}
-.err{color:var(--warn);font-size:14px;margin-top:10px;min-height:1em}
-.mark{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn);font-weight:500}
+.link{all:unset;cursor:pointer;color:var(--sea);font-size:14px;text-decoration:underline;margin-top:12px;display:inline-block}
 </style>
 <section id="gate" class="gate">
   <div class="gbox">
-    <span id="modeMark" class="mark">وضع تجريبي</span>
-    <h1 style="margin-top:12px">لوحة تحكم مواقع النعيم</h1>
-    <p class="hint" id="gateSub">ادخل ببريدك وكلمة المرور.</p>
+    <h1>لوحة تحكم مواقع النعيم</h1>
     <form id="loginForm">
-      <label for="lEmail">البريد الإلكتروني</label><input id="lEmail" type="email" autocomplete="username" required>
+      <p class="hint">ادخل ببريدك وكلمة المرور.</p>
+      <label for="lEmail">البريد الإلكتروني</label><input id="lEmail" type="email" autocomplete="username" dir="ltr" required>
       <label for="lPass">كلمة المرور</label><input id="lPass" type="password" autocomplete="current-password" required>
       <button class="btn p" type="submit">دخول</button>
       <div class="err" id="lErr"></div>
+      <button class="link" type="button" id="forgot">نسيت كلمة المرور</button>
     </form>
     <form id="ownerForm" class="hidden">
       <p class="hint">هذه أول مرة تُفتح فيها اللوحة. أنشئ حساب المدير العام (صاحب اللوحة).</p>
       <label for="oName">الاسم</label><input id="oName" required>
-      <label for="oEmail">البريد الإلكتروني</label><input id="oEmail" type="email" required>
+      <label for="oEmail">البريد الإلكتروني</label><input id="oEmail" type="email" dir="ltr" required>
       <label for="oPass">كلمة المرور (6 أحرف على الأقل)</label><input id="oPass" type="password" minlength="6" autocomplete="new-password" required>
       <button class="btn p" type="submit">إنشاء حساب المدير</button>
       <div class="err" id="oErr"></div>
     </form>
-    <div class="demo" id="demoBox">
-      <b>هذه نسخة معاينة.</b> البيانات أمثلة تُحفظ في متصفحك فقط، ولا يتغير أي موقع حقيقي.
-      <div class="row"><button class="btn s" id="asAdmin" type="button">جرّب كمدير عام</button><button class="btn s" id="asEditor" type="button">جرّب كمسؤول محدود</button></div>
-    </div>
   </div>
 </section>
 
 <style>
-.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
-.side{background:var(--side);color:#e8f3f1;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);color:#e8f3f1;padding:22px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
 .side h2{font-size:19px;padding:0 10px 14px}
 .nav{display:flex;flex-direction:column;gap:4px}
 .nav button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:10px;font-weight:500;min-height:22px}
@@ -83,205 +79,160 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 .badge{background:var(--warn);color:#fff;border-radius:99px;font-size:12px;padding:0 8px;min-width:22px;text-align:center}
 .who{margin-top:auto;padding:12px;border-top:1px solid rgba(255,255,255,.15);font-size:14px}
 .who .btn{margin-top:8px;width:100%;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)}
-.main{padding:24px clamp(16px,3vw,40px) 60px;max-width:1100px;width:100%}
-.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
-.top h1{font-size:30px;flex:1 1 220px}
-.top select{width:auto;min-width:220px}
-.note{padding:12px 16px;border-radius:12px;background:var(--soft);margin-bottom:16px;font-size:15px}
+.main{padding:22px clamp(14px,2.5vw,36px) 50px;width:100%}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.top h1{font-size:28px;flex:1 1 200px}
+.note{padding:12px 16px;border-radius:12px;background:var(--soft);margin-bottom:14px;font-size:15px}
 .note.w{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
-@media(max-width:800px){.app{grid-template-columns:1fr}.side{position:static;height:auto;padding:12px}.side h2{padding-bottom:6px}.nav{flex-direction:row;overflow-x:auto;gap:2px}.nav button{white-space:nowrap;gap:6px}.who{display:flex;gap:10px;align-items:center;justify-content:space-between;border:0;padding:6px 10px}.who .btn{width:auto;margin:0}}
+@media(max-width:820px){.app{grid-template-columns:1fr}.side{position:static;height:auto;padding:10px}.side h2{padding-bottom:4px}.nav{flex-direction:row;overflow-x:auto;gap:2px}.nav button{white-space:nowrap;gap:6px}.who{display:flex;gap:10px;align-items:center;justify-content:space-between;border:0;padding:6px 10px}.who .btn{width:auto;margin:0}}
 </style>
 <div id="app" class="app hidden">
   <aside class="side">
     <h2>مواقع النعيم</h2>
     <nav class="nav" id="nav"></nav>
-    <div class="who"><div><b id="meName"></b><div id="meRole" style="opacity:.8"></div></div><button class="btn s" id="logout">خروج</button></div>
+    <div class="who"><div><b id="meName"></b><div id="meRole" style="opacity:.8"></div></div><div><button class="btn s" id="chPass">تغيير كلمة المرور</button><button class="btn s" id="logout">خروج</button></div></div>
   </aside>
   <main class="main">
-    <div class="top"><h1 id="pageTitle"></h1><select id="siteSel" aria-label="اختر الموقع"></select></div>
+    <div class="top"><h1 id="pageTitle"></h1></div>
     <div id="roleNote"></div>
     <div id="view"></div>
   </main>
 </div>
 
 <style>
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .stat b{display:block;font-size:34px;color:var(--sea);line-height:1.1}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
 .panel h3{font-size:19px;margin-bottom:10px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-.bar input{flex:1 1 220px;width:auto}
+.bar select,.bar input{flex:1 1 240px;width:auto}
 .list{display:flex;flex-direction:column;gap:10px}
-.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;gap:14px;align-items:flex-start}
-.item .t{flex:1}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.item .t{flex:1 1 240px}
 .item h4{margin:0 0 4px;font-size:17px}
-.item p{margin:0;color:var(--mute);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item p{margin:0;color:var(--mute);font-size:15px}
 .item .acts{display:flex;gap:6px;flex-wrap:wrap}
 .tag{display:inline-block;font-size:13px;padding:1px 10px;border-radius:99px;background:var(--soft);color:var(--sea);margin-inline-end:6px}
 .tag.pending{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
 .tag.ok{color:var(--ok)}
-.group{margin:20px 0 8px;font-size:15px;color:var(--mute);font-weight:700}
-.empty{padding:30px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:14px}
-.diff{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;font-size:14px}
-.diff div{padding:10px;border-radius:10px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
-.diff .old{background:color-mix(in srgb,var(--warn) 10%,var(--card))}
-.prev{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
-.prev .ph{padding:16px 20px;color:#fff}
-.prev .pb{padding:20px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
-code.snip{display:block;direction:ltr;text-align:left;background:var(--soft);padding:12px;border-radius:10px;font-size:13px;overflow-wrap:anywhere}
-@media(max-width:600px){.item{flex-direction:column}.diff{grid-template-columns:1fr}}
+.group{margin:18px 0 8px;font-size:15px;color:var(--mute);font-weight:700}
+.empty{padding:28px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:14px}
+.chg{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chg li{padding:8px 10px;border-radius:8px;background:var(--soft);overflow-wrap:anywhere}
+.chg del{color:var(--warn)}
+code.snip{display:block;direction:ltr;text-align:left;background:var(--soft);padding:10px;border-radius:10px;font-size:13px;overflow-wrap:anywhere}
+</style>
+
+<style>
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.frame{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:calc(100vh - 190px);min-height:480px}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.frame .load{position:absolute;inset:0;display:grid;place-items:center;background:var(--card);color:var(--mute)}
+.props{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;position:sticky;top:12px;max-height:calc(100vh - 40px);overflow:auto}
+.props h3{font-size:17px;margin-bottom:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row label{margin:0;font-weight:400}
+.sep{border:0;border-top:1px solid var(--line);margin:16px 0}
+.selbox{padding:10px;border-radius:10px;background:var(--soft);font-size:14px;margin-bottom:6px}
+.switch{display:flex;gap:8px;align-items:center;font-size:14px}
+.switch input{width:20px;min-height:20px}
+.vars{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:13px;direction:ltr}
+.savebar{position:sticky;bottom:-16px;background:var(--card);padding:12px 0 2px;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:1000px){.ed{grid-template-columns:1fr}.props{position:static;max-height:none}.frame{height:70vh}}
 </style>
 
 <style>
 .modal{position:fixed;inset:0;background:rgba(10,20,19,.5);display:grid;place-items:center;padding:16px;z-index:20}
 .mbox{background:var(--card);width:min(620px,100%);max-height:90vh;overflow:auto;border-radius:16px;padding:24px}
 .mbox h3{font-size:22px}
-.mact{display:flex;gap:10px;justify-content:flex-start;margin-top:20px;flex-wrap:wrap}
+.mact{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 .checks{display:flex;flex-wrap:wrap;gap:8px}
-.checks label{display:flex;gap:6px;align-items:center;margin:0;font-weight:400;padding:6px 12px;border:1px solid var(--line);border-radius:99px}
+.checks label{display:flex;gap:6px;align-items:center;margin:0;font-weight:400;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:14px}
 .checks input{width:auto;min-height:auto}
 .toast{position:fixed;bottom:20px;inset-inline-start:20px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:30;max-width:90vw}
 </style>
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 {
-/* ================== الإعداد ==================
-   بعد إنشاء مشروع Firebase الصق إعداداته هنا بدل null (راجع دليل الإعداد).
-   مثال: const FIREBASE_CONFIG = {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."};
-*/
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCApBKr89ycWYYsZ9j1c8UIb9cd-FLfo2s",
-  authDomain: "naim-panel.firebaseapp.com",
-  projectId: "naim-panel",
-  storageBucket: "naim-panel.firebasestorage.app",
-  messagingSenderId: "106036533726",
-  appId: "1:106036533726:web:95d7837380b950ae94e54f"
-};
+/* إعدادات مشروع Firebase (ليست سرية؛ الحماية في قواعد قاعدة البيانات) */
+const CFG={apiKey:"AIzaSyCApBKr89ycWYYsZ9j1c8UIb9cd-FLfo2s",authDomain:"naim-panel.firebaseapp.com",projectId:"naim-panel",storageBucket:"naim-panel.firebasestorage.app",messagingSenderId:"106036533726",appId:"1:106036533726:web:95d7837380b950ae94e54f"};
+const ORIGIN='https://ammar2525.github.io';
+/* الصفحات المربوطة حالياً (تُضاف تلقائياً عند أول دخول للمدير إن كانت القائمة فارغة) */
+const DEFAULT_PAGES=[
+ ['naim','النعيم · الصفحة الرئيسية','/naim-apple-sample/index.html','النعيم · الملف الشامل'],
+ ['east','نعيم شرق','/naim-apple-sample/east.html','النعيم · الملف الشامل'],
+ ['center','نعيم وسط','/naim-apple-sample/center.html','النعيم · الملف الشامل'],
+ ['south','نعيم جنوب','/naim-apple-sample/south.html','النعيم · الملف الشامل'],
+ ['west','نعيم غرب','/naim-apple-sample/west.html','النعيم · الملف الشامل'],
+ ['burhama','البرهامة','/naim-apple-sample/burhama.html','النعيم · الملف الشامل'],
+ ['ch1','الباب 1 · رجالات النعيم','/naim-apple-sample/ch1.html','النعيم · الملف الشامل'],
+ ['ch2','الباب 2 · الأعمال والمهن','/naim-apple-sample/ch2.html','النعيم · الملف الشامل'],
+ ['ch3','الباب 3 · العادات والتقاليد','/naim-apple-sample/ch3.html','النعيم · الملف الشامل'],
+ ['ch4','الباب 4 · المؤسسات والمرافق','/naim-apple-sample/ch4.html','النعيم · الملف الشامل'],
+ ['ch5','الباب 5 · الحياة التعليمية','/naim-apple-sample/ch5.html','النعيم · الملف الشامل'],
+ ['ch6','الباب 6 · العوائل','/naim-apple-sample/ch6.html','النعيم · الملف الشامل'],
+ ['album','ألبوم الصور','/naim-apple-sample/album.html','النعيم · الملف الشامل'],
+ ['tamkeen','مركز تمكين شباب النعيم','/naim-apple-sample/tamkeen/index.html','مركز التمكين ولجانه'],
+ ['bahar','النعيم والبحر','/naim-apple-sample/bahar/index.html','مركز التمكين ولجانه'],
+ ['qalafa','القلافة · صناعة السفن','/naim-apple-sample/qalafa/index.html','الحِرف: القلافة والزراعة'],
+ ['zeraa','دواليب البرهامة · الزراعة','/naim-apple-sample/zeraa/index.html','الحِرف: القلافة والزراعة'],
+ ['retirees','ملتقى متقاعدي النعيم','/naim-apple-sample/retirees/index.html','ملتقى متقاعدي النعيم'],
+ ['retirees-internal','ملف إدارة ملتقى المتقاعدين','/naim-apple-sample/retirees/internal.html','ملتقى متقاعدي النعيم'],
+ ['heritage','لجنة مركز النعيم الثقافي والتراثي','/Al-Naeem-Cultural-/lajna/index.html','مركز النعيم الثقافي والتراثي'],
+ ['heritage-platform','منصة مركز النعيم الثقافي والتراثي','/Al-Naeem-Cultural-/index.html','مركز النعيم الثقافي والتراثي'],
+ ['alnaim01','مركز النعيم الثقافي والتراثي (Alnaim01)','/Alnaim01/index.html','مركز النعيم الثقافي والتراثي']
+];
 
+firebase.initializeApp(CFG);
+const auth=firebase.auth(),db=firebase.firestore();
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now();
 const fmt=t=>t?new Date(t).toLocaleString('ar-BH',{dateStyle:'medium',timeStyle:'short'}):'';
-const COLS=['sites','items','settings','users','requests','log','config'];
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+const norm=d=>{d=clone(d);d.edits=d.edits||{};d.adds=d.adds||{};d.vars=d.vars||{};if(!d.zoom)delete d.zoom;return d};
+const same=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
 
-/* ---------- الخلفية التجريبية: تحفظ في المتصفح فقط ---------- */
-function demoBackend(){
-  const KEY='naimPanelDemo.v1';
-  let S=null; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(!S){
-    S={auth:{'admin@demo':{uid:'u1',pw:'123456'},'editor@demo':{uid:'u2',pw:'123456'}},db:{sites:{},items:{},settings:{},users:{},requests:{},log:{},config:{}}};
-    const D=S.db;
-    D.config.owner={uid:'u1'};
-    D.users.u1={name:'عمار النشابة',email:'admin@demo',role:'admin',sites:['*'],active:true};
-    D.users.u2={name:'مسؤول تجريبي',email:'editor@demo',role:'editor',sites:['naim-apple-sample'],active:true};
-    [['naim-apple-sample','مركز النعيم الثقافي والتراثي','https://ammar2525.github.io/naim-apple-sample/'],['Al-Naeem-Cultural-','موقع النعيم الثقافي','https://ammar2525.github.io/Al-Naeem-Cultural-/'],['Alnaim01','موقع النعيم 01','https://ammar2525.github.io/Alnaim01/']]
-      .forEach(([id,name,url])=>{D.sites[id]={name,url,createdAt:now()};D.settings[id]={siteTitle:name,primary:'#0f4c4a',accent:'#d9653b',bg:'#f6f1e7',fontSize:17,texts:{'hero-title':name,'hero-sub':'مثال: نص تعريفي قصير يظهر تحت العنوان'}}});
-    let n=0;[['مقدمة','مثال: من نحن','نص تجريبي يوضح كيف تظهر المادة في الموقع.'],['مقدمة','مثال: الرسالة','نص تجريبي.'],['التاريخ والجغرافيا','مثال: تاريخ النعيم','نص تجريبي.']]
-      .forEach(([section,title,body])=>{D.items['i'+(++n)]={site:'naim-apple-sample',section,title,body,image:'',link:'',order:n,updatedAt:now()}});
-  }
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-  let user=null,cb=()=>{};
-  const id=()=>Math.random().toString(36).slice(2,10);
-  return {mode:'demo',
-    async init(){},
-    onAuth(f){cb=f;f(user)},
-    async signIn(email,pw){const a=S.auth[email.trim().toLowerCase()];if(!a||a.pw!==pw)throw{code:'auth/invalid-credential'};user={uid:a.uid,email};cb(user)},
-    async signOut(){user=null;cb(null)},
-    async ownerExists(){return !!S.db.config.owner},
-    async createOwner(){},
-    async createManager({email,password}){email=email.trim().toLowerCase();if(S.auth[email])throw{code:'auth/email-already-in-use'};const uid='u'+id();S.auth[email]={uid,pw:password};save();return uid},
-    async all(c){return Object.entries(S.db[c]).map(([id,v])=>({id,...v}))},
-    async get(c,i){const v=S.db[c][i];return v?{id:i,...v}:null},
-    async put(c,i,d){S.db[c][i]=JSON.parse(JSON.stringify(d));save()},
-    async patch(c,i,d){S.db[c][i]={...(S.db[c][i]||{}),...JSON.parse(JSON.stringify(d))};save()},
-    async add(c,d){const i=id();S.db[c][i]=JSON.parse(JSON.stringify(d));save();return i},
-    async del(c,i){delete S.db[c][i];save()},
-    reset(){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
-  };
-}
-
-/* ---------- الخلفية الحقيقية: Firebase ---------- */
-function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('تعذر تحميل '+src));document.head.appendChild(s)})}
-function fbBackend(cfg){
-  const V='10.12.2',B=`https://www.gstatic.com/firebasejs/${V}/`;
-  let auth,db;
-  const strip=d=>JSON.parse(JSON.stringify(d));
-  return {mode:'firebase',
-    async init(){for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])await loadScript(B+f);firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore()},
-    onAuth(f){auth.onAuthStateChanged(u=>f(u?{uid:u.uid,email:u.email}:null))},
-    signIn:(e,p)=>auth.signInWithEmailAndPassword(e.trim(),p),
-    signOut:()=>auth.signOut(),
-    async ownerExists(){return (await db.collection('config').doc('owner').get()).exists},
-    async createOwner(name,email,pw){
-      const c=await auth.createUserWithEmailAndPassword(email.trim(),pw);const uid=c.user.uid;
-      await db.collection('config').doc('owner').set({uid});
-      await db.collection('users').doc(uid).set({name,email:email.trim().toLowerCase(),role:'admin',sites:['*'],active:true});
-    },
-    async createManager({email,password}){
-      const sec=firebase.initializeApp(cfg,'sec'+now());
-      try{const c=await sec.auth().createUserWithEmailAndPassword(email.trim(),password);const uid=c.user.uid;await sec.auth().signOut();return uid}
-      finally{sec.delete()}
-    },
-    async all(c){return (await db.collection(c).get()).docs.map(d=>({id:d.id,...d.data()}))},
-    async get(c,i){const d=await db.collection(c).doc(i).get();return d.exists?{id:d.id,...d.data()}:null},
-    put:(c,i,d)=>db.collection(c).doc(i).set(strip(d)),
-    patch:(c,i,d)=>db.collection(c).doc(i).set(strip(d),{merge:true}),
-    async add(c,d){return (await db.collection(c).add(strip(d))).id},
-    del:(c,i)=>db.collection(c).doc(i).delete()
-  };
-}
-
-let cfg=FIREBASE_CONFIG;
-const API=cfg?fbBackend(cfg):demoBackend();
-
-const ERR={'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة.','auth/wrong-password':'كلمة المرور غير صحيحة.','auth/user-not-found':'لا يوجد حساب بهذا البريد.','auth/email-already-in-use':'هذا البريد مسجّل من قبل.','auth/weak-password':'كلمة المرور قصيرة (6 أحرف على الأقل).','auth/invalid-email':'صيغة البريد غير صحيحة.','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.','permission-denied':'لا تملك صلاحية لهذا الإجراء.'};
+const API={
+  all:async c=>(await db.collection(c).get()).docs.map(d=>({id:d.id,...d.data()})),
+  get:async(c,i)=>{const d=await db.collection(c).doc(i).get();return d.exists?{id:d.id,...d.data()}:null},
+  put:(c,i,d)=>db.collection(c).doc(i).set(clone(d)),
+  patch:(c,i,d)=>db.collection(c).doc(i).set(clone(d),{merge:true}),
+  add:async(c,d)=>(await db.collection(c).add(clone(d))).id,
+  del:(c,i)=>db.collection(c).doc(i).delete()
+};
+const ERR={'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة.','auth/invalid-login-credentials':'البريد أو كلمة المرور غير صحيحة.','auth/wrong-password':'كلمة المرور غير صحيحة.','auth/user-not-found':'لا يوجد حساب بهذا البريد.','auth/email-already-in-use':'هذا البريد مسجّل من قبل.','auth/weak-password':'كلمة المرور قصيرة (6 أحرف على الأقل).','auth/invalid-email':'صيغة البريد غير صحيحة.','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.','auth/requires-recent-login':'لأمان حسابك: اخرج ثم ادخل من جديد، وبعدها غيّر كلمة المرور.','permission-denied':'لا تملك صلاحية لهذا الإجراء.'};
 const msg=e=>ERR[e?.code]||e?.message||'حدث خطأ غير متوقع.';
+const log=(action,summary,site)=>API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,action,summary,site:site||''});
 
 /* ---------- الحالة ---------- */
-const St={me:null,sites:[],items:[],settings:{},users:[],requests:[],log:[],site:'',tab:'home',q:''};
+const St={me:null,pages:[],users:[],requests:[],logs:[],tab:'home'};
 const isAdmin=()=>St.me?.role==='admin';
-const canSite=s=>isAdmin()||(St.me?.sites||[]).includes('*')||(St.me?.sites||[]).includes(s);
-const siteName=id=>St.sites.find(s=>s.id===id)?.name||id;
-
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hidden'),3500)}
+const canPage=id=>isAdmin()||(St.me?.sites||[]).includes('*')||(St.me?.sites||[]).includes(id);
+const pageOf=id=>St.pages.find(p=>p.id===id);
+const pageName=id=>pageOf(id)?.name||id;
+const registry=()=>St.pages.filter(p=>p.path).sort((a,b)=>(a.group||'').localeCompare(b.group||'','ar')||(a.order||0)-(b.order||0));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hidden'),3800)}
 
 async function loadAll(){
-  St.sites=(await API.all('sites')).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
-  St.items=await API.all('items');
-  St.settings=Object.fromEntries((await API.all('settings')).map(s=>[s.id,s]));
-  St.requests=(await API.all('requests')).sort((a,b)=>b.at-a.at);
-  if(isAdmin()){St.users=await API.all('users');St.log=(await API.all('log')).sort((a,b)=>b.at-a.at).slice(0,200)}
-  const vis=St.sites.filter(s=>canSite(s.id));
-  if(!vis.find(s=>s.id===St.site))St.site=vis[0]?.id||'';
-}
-
-/* ---------- قلب النظام: كل تغيير يمر من هنا ---------- */
-async function apply(ch){
-  if(ch.kind==='add')await API.add(ch.col,{...ch.data,updatedAt:now()});
-  else if(ch.kind==='edit'&&ch.col==='settings'){const cur=await API.get('settings',ch.docId)||{};delete cur.id;await API.put('settings',ch.docId,{...cur,...ch.data,updatedAt:now()})}
-  else if(ch.kind==='edit')await API.patch(ch.col,ch.docId,{...ch.data,updatedAt:now()});
-  else if(ch.kind==='delete')await API.del(ch.col,ch.docId);
-}
-async function commit(ch){
-  if(isAdmin()){
-    await apply(ch);
-    await API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,site:ch.site,action:'نشر',summary:ch.summary});
-    toast('تم الحفظ ونُشر في الموقع.');
-  }else{
-    await API.add('requests',{...ch,status:'pending',by:St.me.uid,byName:St.me.name,at:now()});
-    await API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,site:ch.site,action:'طلب',summary:ch.summary});
-    toast('أُرسل التعديل إلى المدير للاعتماد.');
+  St.pages=await API.all('pages');
+  if(isAdmin()&&!St.pages.some(p=>p.path)){
+    await Promise.all(DEFAULT_PAGES.map(([id,name,path,group],i)=>API.patch('pages',id,{name,path,group,order:i})));
+    St.pages=await API.all('pages');
   }
-  await refresh();
+  St.requests=(await API.all('requests')).filter(r=>r.kind==='page').sort((a,b)=>b.at-a.at);
+  if(isAdmin()){St.users=await API.all('users');St.logs=(await API.all('log')).sort((a,b)=>b.at-a.at).slice(0,300)}
 }
 
-/* ---------- نافذة النماذج ---------- */
+/* ---------- نوافذ ---------- */
 function form(title,fields,vals,onSave,saveLabel='حفظ'){
-  const m=$('#modal'),b=$('#mbox');
+  const b=$('#mbox');
   b.innerHTML=`<h3>${esc(title)}</h3><form id="mf">${fields.map(f=>{
     const v=vals?.[f.k]??f.def??'';const req=f.req?'required':'';
     if(f.t==='area')return `<label for="f_${f.k}">${esc(f.l)}</label><textarea id="f_${f.k}" name="${f.k}" ${req}>${esc(v)}</textarea>`;
@@ -289,182 +240,266 @@ function form(title,fields,vals,onSave,saveLabel='حفظ'){
     if(f.t==='checks')return `<label>${esc(f.l)}</label><div class="checks">${f.o.map(([ov,ol])=>`<label><input type="checkbox" name="${f.k}" value="${esc(ov)}" ${(v||[]).includes(ov)?'checked':''}>${esc(ol)}</label>`).join('')}</div>`;
     return `<label for="f_${f.k}">${esc(f.l)}</label><input id="f_${f.k}" name="${f.k}" type="${f.t||'text'}" value="${esc(v)}" ${req} ${f.t==='password'?'autocomplete="new-password" minlength="6"':''} ${f.dir?`dir="${f.dir}"`:''}>${f.h?`<div class="hint">${esc(f.h)}</div>`:''}`;
   }).join('')}<div class="err" id="mErr"></div><div class="mact"><button class="btn p" type="submit">${esc(saveLabel)}</button><button class="btn" type="button" id="mCancel">إلغاء</button></div></form>`;
-  m.classList.remove('hidden');b.querySelector('input,textarea,select')?.focus();
+  $('#modal').classList.remove('hidden');b.querySelector('input,textarea,select')?.focus();
   $('#mCancel').onclick=close;
   $('#mf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),o={};
-    fields.forEach(f=>{o[f.k]=f.t==='checks'?fd.getAll(f.k):f.t==='number'?Number(fd.get(f.k)):String(fd.get(f.k)??'').trim()});
+    fields.forEach(f=>{o[f.k]=f.t==='checks'?fd.getAll(f.k):String(fd.get(f.k)??'').trim()});
     const btn=e.submitter;btn.disabled=true;
     try{await onSave(o);close()}catch(er){$('#mErr').textContent=msg(er);btn.disabled=false}};
 }
-function confirmBox(text,onYes,yes='نعم، احذف'){
-  const m=$('#modal'),b=$('#mbox');
-  b.innerHTML=`<h3>تأكيد</h3><p>${esc(text)}</p><div class="err" id="mErr"></div><div class="mact"><button class="btn d" id="mYes">${esc(yes)}</button><button class="btn" id="mCancel">تراجع</button></div>`;
-  m.classList.remove('hidden');$('#mCancel').focus();$('#mCancel').onclick=close;
-  $('#mYes').onclick=async()=>{try{await onYes();close()}catch(er){$('#mErr').textContent=msg(er)}};
+function confirmBox(text,onYes,yes='نعم'){
+  const b=$('#mbox');
+  b.innerHTML=`<h3>تأكيد</h3><p style="white-space:pre-line">${esc(text)}</p><div class="err" id="mErr"></div><div class="mact"><button class="btn p" id="mYes">${esc(yes)}</button><button class="btn" id="mCancel">تراجع</button></div>`;
+  $('#modal').classList.remove('hidden');$('#mCancel').focus();$('#mCancel').onclick=close;
+  $('#mYes').onclick=async()=>{$('#mYes').disabled=true;try{await onYes();close()}catch(er){$('#mErr').textContent=msg(er);$('#mYes').disabled=false}};
 }
 function close(){$('#modal').classList.add('hidden')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
-/* ---------- الصفحات ---------- */
-const TABS=[
-  ['home','الرئيسية',()=>true],['content','المحتوى',()=>true],['texts','النصوص والعناوين',()=>true],['look','المظهر',()=>true],
-  ['requests','طلبات الاعتماد',()=>true],['users','المسؤولون',isAdmin],['sites','المواقع',isAdmin],['log','السجل',isAdmin]
-];
+/* ---------- التنقل ---------- */
+const TABS=[['home','الرئيسية',()=>true],['edit','تحرير الصفحات',()=>true],['requests','طلبات الاعتماد',()=>true],['users','المسؤولون',isAdmin],['pages','الصفحات المربوطة',isAdmin],['log','السجل',isAdmin]];
 const pendingN=()=>St.requests.filter(r=>r.status==='pending'&&(isAdmin()||r.by===St.me.uid)).length;
-
-function renderShell(){
+function render(){
   $('#nav').innerHTML=TABS.filter(t=>t[2]()).map(([k,l])=>`<button data-tab="${k}" aria-current="${St.tab===k}">${l}${k==='requests'&&pendingN()?`<span class="badge">${pendingN()}</span>`:''}</button>`).join('');
-  const vis=St.sites.filter(s=>canSite(s.id));
-  $('#siteSel').innerHTML=vis.map(s=>`<option value="${esc(s.id)}" ${s.id===St.site?'selected':''}>${esc(s.name)}</option>`).join('');
-  $('#siteSel').classList.toggle('hidden',['users','sites','log'].includes(St.tab)||!vis.length);
   $('#meName').textContent=St.me.name;$('#meRole').textContent=isAdmin()?'مدير عام':'مسؤول';
-  $('#roleNote').innerHTML=(API.mode==='demo'?`<div class="note w">نسخة معاينة: البيانات أمثلة في متصفحك فقط، ولا يتغير أي موقع. <button class="btn s" id="resetDemo">إعادة الأمثلة</button></div>`:'')+(isAdmin()?'':`<div class="note">أي تعديل تجريه يُرسل إلى المدير العام، ولا يظهر في الموقع إلا بعد اعتماده.</div>`);
-  $('#resetDemo')?.addEventListener('click',()=>API.reset());
+  $('#roleNote').innerHTML=isAdmin()?'':`<div class="note">تعديلاتك تُرسل إلى المدير العام، ولا تظهر في الموقع إلا بعد اعتماده.</div>`;
   $('#pageTitle').textContent=TABS.find(t=>t[0]===St.tab)[1];
   V[St.tab]();
 }
-async function refresh(){await loadAll();renderShell()}
-$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){St.tab=b.dataset.tab;St.q='';renderShell()}});
-$('#siteSel').addEventListener('change',e=>{St.site=e.target.value;renderShell()});
-
-const noSite=()=>`<div class="empty">لا توجد مواقع متاحة لك بعد.${isAdmin()?' أضف موقعاً من صفحة «المواقع».':''}</div>`;
+async function refresh(){await loadAll();render()}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;
+  if(St.tab==='edit'&&b.dataset.tab!=='edit'&&Ed.dirty()){confirmBox('لديك تعديلات لم تُحفظ في هذه الصفحة. هل تتركها؟',()=>{Ed.reset();St.tab=b.dataset.tab;render()},'نعم، اتركها');return}
+  St.tab=b.dataset.tab;render()});
 const V={};
 
+/* ---------- الرئيسية ---------- */
 V.home=()=>{
-  const items=St.items.filter(i=>canSite(i.site));
+  const pg=registry().filter(p=>canPage(p.id));
   const pend=St.requests.filter(r=>r.status==='pending'&&(isAdmin()||r.by===St.me.uid));
+  const edited=pg.filter(p=>p.data&&p.data!=='{}').length;
   $('#view').innerHTML=`<div class="cards">
-    <div class="stat"><b>${St.sites.filter(s=>canSite(s.id)).length}</b>المواقع</div>
-    <div class="stat"><b>${items.length}</b>مواد المحتوى</div>
+    <div class="stat"><b>${pg.length}</b>صفحة مربوطة</div>
+    <div class="stat"><b>${edited}</b>صفحة فيها تعديلات منشورة</div>
     <div class="stat"><b>${pend.length}</b>${isAdmin()?'طلبات تنتظر اعتمادك':'طلباتك قيد الاعتماد'}</div>
     ${isAdmin()?`<div class="stat"><b>${St.users.filter(u=>u.active).length}</b>المسؤولون النشطون</div>`:''}
   </div>
-  <div class="panel"><h3>${isAdmin()?'آخر الطلبات':'آخر طلباتك'}</h3>${pend.length?`<div class="list">${pend.slice(0,5).map(r=>`<div class="item"><div class="t"><h4>${esc(r.summary)}</h4><p>${esc(siteName(r.site))} · ${esc(r.byName)} · ${fmt(r.at)}</p></div><button class="btn s" data-go="requests">عرض</button></div>`).join('')}</div>`:'<p class="hint">لا توجد طلبات معلّقة.</p>'}</div>
-  <div class="panel"><h3>المواقع</h3><div class="list">${St.sites.filter(s=>canSite(s.id)).map(s=>`<div class="item"><div class="t"><h4>${esc(s.name)}</h4><p dir="ltr" style="text-align:right">${esc(s.url)}</p></div><a class="btn s" href="${esc(s.url)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">فتح الموقع</a></div>`).join('')||noSite()}</div></div>`;
-  $('#view').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{St.tab=b.dataset.go;renderShell()});
+  <div class="panel"><h3>كيف أعدّل صفحة؟</h3><p class="hint" style="margin:0">افتح «تحرير الصفحات»، واختر الصفحة، ثم اضغط على أي نص فيها. يظهر لك مربع على الجانب تعدّل فيه النص أو حجمه أو لونه، أو تخفيه، أو تضيف فقرة بعده. لا يتغير الموقع حتى تضغط «${isAdmin()?'نشر التعديلات':'إرسال للاعتماد'}».</p></div>
+  <div class="panel"><h3>الصفحات</h3>${groupedPages(pg,p=>`<button class="btn s" data-open="${esc(p.id)}">تحرير</button>`)}</div>`;
+  $('#view').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{Ed.want=b.dataset.open;St.tab='edit';render()});
 };
+function groupedPages(list,acts){
+  if(!list.length)return '<div class="empty">لا توجد صفحات متاحة لك بعد.</div>';
+  const g={};list.forEach(p=>(g[p.group||'أخرى']??=[]).push(p));
+  return Object.entries(g).map(([n,arr])=>`<div class="group">${esc(n)}</div><div class="list">${arr.map(p=>`<div class="item"><div class="t"><h4>${esc(p.name)}${p.data&&p.data!=='{}'?' <span class="tag ok">فيها تعديلات</span>':''}</h4><p dir="ltr" style="text-align:right">${esc(ORIGIN+p.path)}</p></div><div class="acts">${acts(p)}<a class="btn s" href="${esc(ORIGIN+p.path)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">فتح</a></div></div>`).join('')}</div>`).join('');
+}
 
-const itemFields=sections=>[
-  {k:'section',l:'القسم',req:1,h:sections.length?'الأقسام الحالية: '+sections.join('، '):'مثال: مقدمة، التاريخ والجغرافيا، المناطق'},
-  {k:'title',l:'العنوان',req:1},{k:'body',l:'النص',t:'area'},
-  {k:'image',l:'رابط صورة (اختياري)',t:'url',dir:'ltr'},{k:'link',l:'رابط إضافي (اختياري)',t:'url',dir:'ltr'},
-  {k:'order',l:'الترتيب',t:'number',def:1,h:'الرقم الأصغر يظهر أولاً.'}
-];
-V.content=()=>{
-  if(!St.site)return $('#view').innerHTML=noSite();
-  const all=St.items.filter(i=>i.site===St.site);
-  const q=St.q.trim();const list=all.filter(i=>!q||(i.title+' '+i.body+' '+i.section).includes(q)).sort((a,b)=>(a.order||0)-(b.order||0));
-  const pendIds=new Set(St.requests.filter(r=>r.status==='pending'&&r.col==='items').map(r=>r.docId));
-  const sections=[...new Set(all.map(i=>i.section))];
-  const groups={};list.forEach(i=>(groups[i.section]??=[]).push(i));
-  $('#view').innerHTML=`<div class="bar"><input id="q" type="search" placeholder="ابحث في المحتوى…" value="${esc(St.q)}" aria-label="بحث"><button class="btn p" id="addItem">+ إضافة مادة</button></div>
-  ${Object.keys(groups).length?Object.entries(groups).map(([g,arr])=>`<div class="group">${esc(g)} (${arr.length})</div><div class="list">${arr.map(i=>`<div class="item"><div class="t"><h4>${pendIds.has(i.id)?'<span class="tag pending">تعديل قيد الاعتماد</span>':''}${esc(i.title)}</h4><p>${esc(i.body)}</p></div><div class="acts"><button class="btn s" data-ed="${esc(i.id)}">تعديل</button><button class="btn s d" data-del="${esc(i.id)}">حذف</button></div></div>`).join('')}</div>`).join(''):`<div class="empty">${q?'لا نتائج لهذا البحث.':'لا يوجد محتوى في هذا الموقع بعد. ابدأ بزر «إضافة مادة».'}</div>`}`;
-  const qi=$('#q');qi.oninput=()=>{St.q=qi.value;V.content();const n=$('#q');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
-  $('#addItem').onclick=()=>form('إضافة مادة جديدة',itemFields(sections),{order:all.length+1},d=>commit({site:St.site,col:'items',kind:'add',data:{...d,site:St.site},summary:`إضافة «${d.title}»`}));
-  $('#view').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const it=all.find(i=>i.id===b.dataset.ed);
-    form('تعديل المادة',itemFields(sections),it,d=>commit({site:St.site,col:'items',kind:'edit',docId:it.id,data:d,before:{title:it.title,body:it.body,section:it.section,image:it.image,link:it.link,order:it.order},summary:`تعديل «${it.title}»`}))});
-  $('#view').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const it=all.find(i=>i.id===b.dataset.del);
-    confirmBox(`حذف «${it.title}» من الموقع؟${isAdmin()?' لا يمكن التراجع عن الحذف.':' سيُرسل طلب الحذف إلى المدير.'}`,()=>commit({site:St.site,col:'items',kind:'delete',docId:it.id,before:{title:it.title,body:it.body},summary:`حذف «${it.title}»`}))});
+/* ---------- المحرر المرئي ---------- */
+const Ed={want:null,page:null,docId:null,pub:{},draft:{},items:[],vars:[],sel:null,missing:[],pick:true,req:null,
+  dirty(){return this.page&&!same(this.pub,this.draft)},
+  reset(){this.page=null;this.docId=null;this.pub={};this.draft={};this.items=[];this.vars=[];this.sel=null;this.req=null},
+  send(m){const f=$('#edFrame');try{f&&f.contentWindow.postMessage(m,ORIGIN)}catch(e){}},
+  push(){this.send({type:'cms:apply',data:this.draft});drawProps()}
 };
-
-const setOf=()=>St.settings[St.site]||{texts:{}};
-function saveSettings(data,summary){const cur=setOf();const {id,...before}=cur;return commit({site:St.site,col:'settings',kind:'edit',docId:St.site,data,before,summary})}
-
-V.texts=()=>{
-  if(!St.site)return $('#view').innerHTML=noSite();
-  const t=setOf().texts||{};const keys=Object.keys(t);
-  $('#view').innerHTML=`<div class="note">هذه النصوص الثابتة في الموقع، مثل العناوين وعبارات الأقسام. كل نص له «مفتاح» يربطه بمكانه في صفحة الموقع.</div>
-  <div class="bar"><button class="btn p" id="addT">+ إضافة نص</button></div>
-  ${keys.length?`<div class="list">${keys.map(k=>`<div class="item"><div class="t"><span class="tag" dir="ltr">${esc(k)}</span><h4 style="margin-top:6px">${esc(t[k])}</h4></div><div class="acts"><button class="btn s" data-k="${esc(k)}">تعديل</button><button class="btn s d" data-dk="${esc(k)}">حذف</button></div></div>`).join('')}</div>`:'<div class="empty">لا توجد نصوص بعد.</div>'}`;
-  $('#addT').onclick=()=>form('إضافة نص',[{k:'key',l:'المفتاح (بالإنجليزية بلا مسافات)',req:1,dir:'ltr',h:'مثال: hero-title'},{k:'value',l:'النص',t:'area',req:1}],{},d=>{const key=d.key.replace(/\s+/g,'-');return saveSettings({texts:{...t,[key]:d.value}},`إضافة نص «${key}»`)});
-  $('#view').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;form('تعديل النص',[{k:'value',l:k,t:'area',req:1}],{value:t[k]},d=>saveSettings({texts:{...t,[k]:d.value}},`تعديل نص «${k}»`))});
-  $('#view').querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{const k=b.dataset.dk;confirmBox(`حذف النص «${k}»؟`,()=>{const n={...t};delete n[k];return saveSettings({texts:n},`حذف نص «${k}»`)})});
+window.addEventListener('message',e=>{
+  if(e.origin!==ORIGIN||!e.data||typeof e.data.type!=='string'||St.tab!=='edit')return;
+  const d=e.data;
+  if(d.type==='cms:index'){Ed.items=d.items||[];Ed.vars=d.vars||[];$('#edLoad')?.classList.add('hidden');
+    if(d.site&&d.site!==Ed.docId){
+      const reg=pageOf(d.site)?.path?d.site:(registry().find(p=>d.site.startsWith(p.id+'-'))||{}).id;
+      if(Ed.docId&&reg!==Ed.page)Ed.req=null;
+      Ed.docId=d.site;Ed.page=reg||null;Ed.sel=null;if(reg&&$('#edSel'))$('#edSel').value=reg;loadPub()}
+    else Ed.push()}
+  else if(d.type==='cms:pick'){Ed.sel=d.key;drawProps()}
+  else if(d.type==='cms:applied'){Ed.missing=d.missing||[];drawWarn()}
+});
+async function loadPub(){
+  const doc=await API.get('pages',Ed.docId).catch(()=>null);
+  Ed.pub=norm(doc&&doc.data?JSON.parse(doc.data):{});
+  Ed.draft=Ed.req?norm(JSON.parse(Ed.req.data)):clone(Ed.pub);
+  Ed.push();
+}
+V.edit=()=>{
+  const pg=registry().filter(p=>canPage(p.id));
+  if(!pg.length){$('#view').innerHTML='<div class="empty">لا توجد صفحات متاحة لك.</div>';return}
+  const id=Ed.want||Ed.page||pg[0].id;Ed.want=null;
+  const grp={};pg.forEach(p=>(grp[p.group||'أخرى']??=[]).push(p));
+  $('#view').innerHTML=`<div class="bar"><select id="edSel" aria-label="اختر الصفحة">${Object.entries(grp).map(([g,a])=>`<optgroup label="${esc(g)}">${a.map(p=>`<option value="${esc(p.id)}" ${p.id===id?'selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <label class="switch"><input type="checkbox" id="edPick" checked> وضع الاختيار (أوقفه لتتصفح الصفحة وتفتح أقسامها)</label></div>
+    <div id="edReq"></div>
+    <div class="ed"><div class="frame"><iframe id="edFrame" name="cms-preview" title="معاينة الصفحة"></iframe><div class="load" id="edLoad">جارٍ فتح الصفحة…</div></div><aside class="props" id="props"></aside></div>`;
+  $('#edSel').onchange=e=>{const v=e.target.value;if(Ed.dirty()){confirmBox('لديك تعديلات لم تُحفظ. هل تتركها وتفتح صفحة أخرى؟',()=>openPage(v),'نعم، افتح الصفحة');$('#edSel').value=Ed.page;return}openPage(v)};
+  $('#edPick').onchange=e=>{Ed.pick=e.target.checked;Ed.send({type:'cms:pickmode',on:Ed.pick})};
+  if(Ed.page===id&&Ed.docId){openPage(id,true)}else openPage(id);
 };
+function openPage(id,keep){
+  const p=pageOf(id);if(!p)return;
+  if(!keep){const r=Ed.req&&Ed.req.site===id?Ed.req:null;Ed.reset();Ed.req=r}
+  Ed.page=id;$('#edSel').value=id;
+  $('#edReq').innerHTML=Ed.req?`<div class="note w">تعاين طلب ${esc(Ed.req.byName)}: «${esc(Ed.req.summary)}». ${isAdmin()?'إن كان مناسباً اضغط «نشر التعديلات» فيُعتمد الطلب.':''} <button class="btn s" id="edReqX">إلغاء المعاينة</button></div>`:'';
+  $('#edReqX')?.addEventListener('click',()=>{Ed.req=null;openPage(id)});
+  $('#edLoad').classList.remove('hidden');
+  const f=$('#edFrame');f.src=ORIGIN+p.path+(p.path.includes('?')?'&':'?')+'cms='+now();
+  drawProps();
+}
+const curItem=()=>Ed.items.find(i=>i.k===Ed.sel);
+function drawWarn(){const w=$('#edWarn');if(w)w.innerHTML=Ed.missing.length?`<div class="note w">${Ed.missing.length} تعديل لم يُعثر على مكانه في الصفحة (ربما تغيّر نص الصفحة الأصلي). راجع قائمة التعديلات.</div>`:''}
+function drawProps(){
+  const P=$('#props');if(!P)return;
+  const D=Ed.draft;D.edits=D.edits||{};D.adds=D.adds||{};D.vars=D.vars||{};
+  let sel='';
+  if(Ed.sel){
+    const isAdd=Ed.sel.startsWith('add:'),aid=Ed.sel.slice(4),it=curItem();
+    const e=isAdd?(D.adds[aid]||{}):(D.edits[Ed.sel]||{});
+    const full=isAdd?'':(it?(it.full??it.x):'');
+    const truncated=!isAdd&&it&&it.full===undefined&&(it.x||'').length>=160;
+    const txt=typeof e.t==='string'?e.t:full;
+    sel=`<div class="selbox">${isAdd?'فقرة مضافة':'العنصر المحدد'} <span class="tag" dir="ltr">${esc(isAdd?'p':(it?.tag||''))}</span></div>
+    <label for="pT">النص</label>${truncated?'<p class="hint">هذا النص طويل، ولا يمكن تعديله قبل تحويل الصفحة إلى اللوحة الجديدة. تستطيع تغيير حجمه ولونه أو إخفاءه.</p>':`<textarea id="pT">${esc(txt)}</textarea>`}
+    <div class="row" style="margin-top:12px"><label for="pFs">حجم الخط (بكسل)</label><input id="pFs" type="number" min="10" max="80" style="width:90px" value="${esc(e.fs||'')}" placeholder="كما هو"></div>
+    <div class="row" style="margin-top:10px"><label>لون النص</label><input id="pC" type="color" value="${esc(e.c||'#1d2423')}"><button class="btn s" id="pCx">${e.c?'إلغاء اللون':'بلا تغيير'}</button></div>
+    <div class="row" style="margin-top:10px"><label>الخلفية</label><input id="pBg" type="color" value="${esc(e.bg||'#ffffff')}"><button class="btn s" id="pBgx">${e.bg?'إلغاء الخلفية':'بلا تغيير'}</button></div>
+    <label class="switch" style="margin-top:12px"><input type="checkbox" id="pDel" ${e.del?'checked':''}> إخفاء هذا العنصر من الصفحة</label>
+    <div class="row" style="margin-top:12px"><button class="btn s" id="pAdd">+ إضافة فقرة بعده</button>${isAdd?'<button class="btn s d" id="pRm">حذف الفقرة المضافة</button>':(D.edits[Ed.sel]?'<button class="btn s" id="pUndo">التراجع عن تعديل هذا العنصر</button>':'')}</div>`;
+  }else sel=`<p class="hint">اضغط على أي نص أو عنوان أو زر في الصفحة لتعديله.</p>`;
+  const nE=Object.keys(D.edits).length,nA=Object.keys(D.adds).length,nV=Object.keys(D.vars).length;
+  if(Ed.docId&&(!Ed.page||!canPage(Ed.page))){P.innerHTML=`<h3>صفحة غير متاحة</h3><p class="hint">هذه الصفحة ${Ed.page?'ليست ضمن الصفحات المسموح لك بتعديلها':'غير مضافة إلى اللوحة'}. ارجع إلى صفحة من القائمة أعلاه.</p>`;return}
+  P.innerHTML=`<h3>${esc(pageName(Ed.page))}</h3><div id="edWarn"></div>${sel}<hr class="sep">
+  <details><summary style="cursor:pointer;font-weight:500">ألوان الصفحة العامة${nV?` (${nV} معدّل)`:''}</summary>${Ed.vars.length?`<p class="hint">ألوان التصميم الأساسية. تغيير لون يغيّره في كل مكان يُستخدم فيه.</p><div class="vars">${Ed.vars.map(v=>`<input type="color" data-var="${esc(v.n)}" value="${esc(D.vars[v.n]||v.hex)}" aria-label="${esc(v.n)}"><span>${esc(v.n)}${D.vars[v.n]?' ✎':''}</span>`).join('')}</div><button class="btn s" id="vReset" style="margin-top:10px">إرجاع الألوان الأصلية</button>`:'<p class="hint">لا توجد ألوان عامة قابلة للتغيير في هذه الصفحة.</p>'}
+    <div class="row" style="margin-top:12px"><label for="zm">تكبير الصفحة</label><select id="zm" style="width:auto">${[0.9,1,1.1,1.2].map(z=>`<option value="${z}" ${(+D.zoom||1)===z?'selected':''}>${Math.round(z*100)}%</option>`).join('')}</select></div></details>
+  <hr class="sep"><div id="chgBox"></div>
+  <div class="savebar"><button class="btn p" id="pSave" ${Ed.dirty()?'':'disabled'}>${isAdmin()?'نشر التعديلات':'إرسال للاعتماد'}</button><button class="btn" id="pDiscard" ${Ed.dirty()?'':'disabled'}>إلغاء ما لم يُحفظ</button></div>`;
+  drawWarn();drawChg();
+  const E=()=>{if(Ed.sel.startsWith('add:'))return D.adds[Ed.sel.slice(4)];const it=curItem();return D.edits[Ed.sel]||(D.edits[Ed.sel]={o:it?it.o:''})};
+  const clean=()=>{if(!Ed.sel.startsWith('add:')){const e=D.edits[Ed.sel];if(e&&!('t' in e)&&!e.fs&&!e.c&&!e.bg&&!e.del)delete D.edits[Ed.sel]}};
+  const live=()=>{clean();Ed.send({type:'cms:apply',data:D});const s=$('#pSave'),x=$('#pDiscard');if(s){s.disabled=!Ed.dirty();x.disabled=!Ed.dirty()}drawChg()};
+  if(Ed.sel){
+    const it=curItem();
+    $('#pT')?.addEventListener('input',e=>{const o=E(),v=e.target.value;if(!Ed.sel.startsWith('add:')&&it&&v===(it.full??it.x))delete o.t;else o.t=v;live()});
+    $('#pFs').onchange=e=>{const o=E();if(e.target.value)o.fs=+e.target.value;else delete o.fs;live();drawProps()};
+    $('#pC').oninput=e=>{E().c=e.target.value;live()};$('#pC').onchange=drawProps;
+    $('#pCx').onclick=()=>{delete E().c;live();drawProps()};
+    $('#pBg').oninput=e=>{E().bg=e.target.value;live()};$('#pBg').onchange=drawProps;
+    $('#pBgx').onclick=()=>{delete E().bg;live();drawProps()};
+    $('#pDel').onchange=e=>{const o=E();if(e.target.checked)o.del=true;else delete o.del;live();drawProps()};
+    $('#pAdd').onclick=()=>{const id=now().toString(36);const it2=curItem();D.adds[id]={after:Ed.sel,o:Ed.sel.startsWith('add:')?'':(it2?it2.o:''),tag:'p',t:'نص جديد',at:now()};Ed.sel='add:'+id;Ed.push();setTimeout(()=>Ed.send({type:'cms:select',key:Ed.sel}),300)};
+    $('#pRm')?.addEventListener('click',()=>{const id=Ed.sel.slice(4);Object.values(D.adds).forEach(a=>{if(a.after==='add:'+id)a.after=D.adds[id].after,a.o=D.adds[id].o});delete D.adds[id];Ed.sel=null;Ed.push()});
+    $('#pUndo')?.addEventListener('click',()=>{delete D.edits[Ed.sel];Ed.push()});
+  }
+  P.querySelectorAll('[data-var]').forEach(i=>{i.oninput=()=>{D.vars[i.dataset.var]=i.value;live()};i.onchange=drawProps});
+  $('#vReset')?.addEventListener('click',()=>{D.vars={};Ed.push()});
+  $('#zm').onchange=e=>{const z=+e.target.value;if(z===1)delete D.zoom;else D.zoom=z;Ed.push()};
+  $('#pDiscard').onclick=()=>confirmBox('إلغاء كل التعديلات التي لم تُحفظ في هذه الصفحة؟',()=>{Ed.draft=clone(Ed.pub);Ed.sel=null;Ed.req=null;$('#edReq').innerHTML='';Ed.push()},'نعم، ألغِها');
+  $('#pSave').onclick=saveEdit;
+}
+function drawChg(){
+  const B=$('#chgBox');if(!B)return;const D=Ed.draft,nE=Object.keys(D.edits||{}).length,nA=Object.keys(D.adds||{}).length,nV=Object.keys(D.vars||{}).length;
+  B.innerHTML=`<b>التعديلات على هذه الصفحة: ${nE+nA+nV+(D.zoom&&+D.zoom!==1?1:0)}</b>
+  <ul class="chg">${Object.entries(D.edits||{}).map(([k,e])=>`<li><button class="link" data-goto="${esc(k)}">${e.del?'إخفاء: ':''}${esc((e.o||k).slice(0,50))}</button>${typeof e.t==='string'?`<br>← ${esc(e.t.slice(0,80))}`:''}</li>`).join('')}${Object.entries(D.adds||{}).map(([id,a])=>`<li><button class="link" data-goto="add:${esc(id)}">فقرة مضافة:</button> ${esc((a.t||'').slice(0,80))}</li>`).join('')}</ul>`;
+  B.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{Ed.sel=b.dataset.goto;Ed.send({type:'cms:select',key:Ed.sel});drawProps()});
+}
+function describe(before,after){
+  const b=norm(before),a=norm(after),out=[];
+  const keys=new Set([...Object.keys(b.edits),...Object.keys(a.edits)]);
+  keys.forEach(k=>{const x=b.edits[k],y=a.edits[k];if(JSON.stringify(x)===JSON.stringify(y))return;const o=(y||x).o||k;
+    if(!y)out.push(`إلغاء تعديل «${o}»`);else if(y.del&&!(x&&x.del))out.push(`إخفاء «${o}»`);else if(typeof y.t==='string'&&y.t!==(x&&x.t))out.push(`«${o}» ← «${y.t.slice(0,120)}»`);else out.push(`تنسيق «${o}»`)});
+  const ak=new Set([...Object.keys(b.adds),...Object.keys(a.adds)]);
+  ak.forEach(k=>{const x=b.adds[k],y=a.adds[k];if(JSON.stringify(x)===JSON.stringify(y))return;out.push(!y?`حذف فقرة مضافة «${(x.t||'').slice(0,60)}»`:x?`تعديل فقرة مضافة ← «${(y.t||'').slice(0,120)}»`:`إضافة فقرة «${(y.t||'').slice(0,120)}»`)});
+  if(JSON.stringify(b.vars)!==JSON.stringify(a.vars))out.push('تغيير ألوان الصفحة العامة');
+  if((b.zoom||1)!==(a.zoom||1))out.push('تغيير تكبير الصفحة');
+  return out;
+}
+async function saveEdit(){
+  const ch=describe(Ed.pub,Ed.draft);const summary=`${pageName(Ed.page)}: ${ch.length} تغيير`;
+  confirmBox(`${isAdmin()?'نشر':'إرسال'} هذه التغييرات؟\n${ch.slice(0,8).join('\n')}${ch.length>8?'\n…':''}`,async()=>{
+    const data=JSON.stringify(norm(Ed.draft));
+    if(isAdmin()){
+      await API.patch('pages',Ed.docId,{data,updatedAt:now(),updatedBy:St.me.name});
+      if(Ed.req){await API.patch('requests',Ed.req.id,{status:'approved',decidedAt:now(),decidedBy:St.me.name});await log('اعتماد',Ed.req.summary+' (من '+Ed.req.byName+')',Ed.page)}
+      else await log('نشر',summary+' — '+ch.slice(0,3).join('؛ '),Ed.page);
+      Ed.pub=clone(Ed.draft);Ed.req=null;$('#edReq').innerHTML='';
+      toast('نُشرت التعديلات. تظهر في الموقع عند فتحه من جديد.');
+    }else{
+      await API.add('requests',{kind:'page',site:Ed.page,target:Ed.docId,data,before:JSON.stringify(norm(Ed.pub)),changes:ch.slice(0,40),summary,status:'pending',by:St.me.uid,byName:St.me.name,at:now()});
+      await log('طلب',summary,Ed.page);
+      Ed.draft=clone(Ed.pub);Ed.push();
+      toast('أُرسلت التعديلات إلى المدير العام للاعتماد.');
+    }
+    await loadAll();drawProps();$('#nav').innerHTML=TABS.filter(t=>t[2]()).map(([k,l])=>`<button data-tab="${k}" aria-current="${St.tab===k}">${l}${k==='requests'&&pendingN()?`<span class="badge">${pendingN()}</span>`:''}</button>`).join('');
+  },isAdmin()?'نعم، انشر':'نعم، أرسل');
+}
 
-V.look=()=>{
-  if(!St.site)return $('#view').innerHTML=noSite();
-  const s={primary:'#0f4c4a',accent:'#d9653b',bg:'#f6f1e7',fontSize:17,siteTitle:siteName(St.site),...setOf()};
-  $('#view').innerHTML=`<div class="grid2"><form class="panel" id="lookF"><h3>ألوان الموقع وخطه</h3>
-    <label for="lt">عنوان الموقع</label><input id="lt" name="siteTitle" value="${esc(s.siteTitle)}">
-    <label for="lp">اللون الرئيسي</label><input id="lp" name="primary" type="color" value="${esc(s.primary)}">
-    <label for="la">لون التمييز</label><input id="la" name="accent" type="color" value="${esc(s.accent)}">
-    <label for="lb">لون الخلفية</label><input id="lb" name="bg" type="color" value="${esc(s.bg)}">
-    <label for="lf">حجم الخط: <b id="lfv">${esc(s.fontSize)}</b> بكسل</label><input id="lf" name="fontSize" type="range" min="14" max="24" value="${esc(s.fontSize)}">
-    <div class="mact"><button class="btn p" type="submit">حفظ</button><button class="btn" type="button" id="lookReset">تراجع عن التغييرات</button></div></form>
-    <div><h3 style="margin-bottom:10px">معاينة قبل الحفظ</h3><div class="prev" id="pv"><div class="ph" id="pvh"></div><div class="pb" id="pvb"><p id="pvp">هكذا يظهر نص الفقرة في الموقع بالحجم والألوان المختارة.</p><span id="pvbtn" style="display:inline-block;padding:8px 16px;border-radius:8px;color:#fff">زر في الموقع</span></div></div></div></div>`;
-  const f=$('#lookF');
-  const draw=()=>{const d=Object.fromEntries(new FormData(f));$('#pvh').style.background=d.primary;$('#pvh').textContent=d.siteTitle;$('#pvb').style.background=d.bg;$('#pvb').style.color='#1d2423';$('#pvp').style.fontSize=d.fontSize+'px';$('#pvbtn').style.background=d.accent;$('#lfv').textContent=d.fontSize};
-  f.oninput=draw;draw();
-  $('#lookReset').onclick=()=>V.look();
-  f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));d.fontSize=Number(d.fontSize);saveSettings(d,'تعديل مظهر الموقع').catch(er=>toast(msg(er)))};
-};
-
-const labels={title:'العنوان',body:'النص',section:'القسم',image:'الصورة',link:'الرابط',order:'الترتيب',siteTitle:'عنوان الموقع',primary:'اللون الرئيسي',accent:'لون التمييز',bg:'الخلفية',fontSize:'حجم الخط',texts:'النصوص'};
-const show=o=>o?Object.entries(o).filter(([k])=>labels[k]).map(([k,v])=>`${labels[k]}: ${typeof v==='object'?Object.entries(v).map(([a,b])=>a+' = '+b).join('\n  '):v}`).join('\n'):'—';
+/* ---------- الطلبات ---------- */
 V.requests=()=>{
   const list=St.requests.filter(r=>isAdmin()||r.by===St.me.uid);
   const st={pending:['قيد الاعتماد','pending'],approved:['معتمد','ok'],rejected:['مرفوض','']};
-  $('#view').innerHTML=list.length?`<div class="list">${list.map(r=>`<div class="item" style="flex-direction:column"><div style="width:100%"><span class="tag ${st[r.status][1]}">${st[r.status][0]}</span><span class="tag">${esc(siteName(r.site))}</span><h4 style="margin-top:6px">${esc(r.summary)}</h4><p>من ${esc(r.byName)} · ${fmt(r.at)}${r.note?' · ملاحظة المدير: '+esc(r.note):''}</p>
-    ${r.kind!=='delete'?`<div class="diff"><div class="old"><b>قبل</b>\n${esc(show(r.before))}</div><div><b>بعد</b>\n${esc(show(r.data))}</div></div>`:''}</div>
-    ${isAdmin()&&r.status==='pending'?`<div class="acts"><button class="btn s p" data-ok="${esc(r.id)}">اعتماد ونشر</button><button class="btn s d" data-no="${esc(r.id)}">رفض</button></div>`:''}</div>`).join('')}</div>`:'<div class="empty">لا توجد طلبات.</div>';
-  $('#view').querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;const r=St.requests.find(x=>x.id===b.dataset.ok);
-    try{await apply(r);await API.patch('requests',r.id,{status:'approved',decidedAt:now(),decidedBy:St.me.name});await API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,site:r.site,action:'اعتماد',summary:r.summary+' (من '+r.byName+')'});toast('اعتُمد التعديل ونُشر.');refresh()}catch(er){toast(msg(er));b.disabled=false}});
-  $('#view').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const r=St.requests.find(x=>x.id===b.dataset.no);
-    form('رفض الطلب',[{k:'note',l:'سبب الرفض (يراه المسؤول)',t:'area'}],{},async d=>{await API.patch('requests',r.id,{status:'rejected',note:d.note,decidedAt:now(),decidedBy:St.me.name});await API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,site:r.site,action:'رفض',summary:r.summary});toast('رُفض الطلب.');refresh()},'رفض الطلب')});
+  $('#view').innerHTML=list.length?`<div class="list">${list.map(r=>`<div class="item"><div class="t"><span class="tag ${st[r.status][1]}">${st[r.status][0]}</span><span class="tag">${esc(pageName(r.site))}</span><h4 style="margin-top:6px">${esc(r.summary)}</h4><p>من ${esc(r.byName)} · ${fmt(r.at)}${r.note?' · ملاحظة المدير: '+esc(r.note):''}</p><ul class="chg">${(r.changes||[]).slice(0,12).map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>
+    ${r.status==='pending'?`<div class="acts"><button class="btn s" data-pv="${esc(r.id)}">معاينة على الصفحة</button>${isAdmin()?`<button class="btn s p" data-ok="${esc(r.id)}">اعتماد ونشر</button><button class="btn s d" data-no="${esc(r.id)}">رفض</button>`:''}</div>`:''}</div>`).join('')}</div>`:'<div class="empty">لا توجد طلبات.</div>';
+  const R=id=>St.requests.find(x=>x.id===id);
+  $('#view').querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const r=R(b.dataset.pv);Ed.reset();Ed.req=r;Ed.want=r.site;St.tab='edit';render()});
+  $('#view').querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const r=R(b.dataset.ok);const cur=await API.get('pages',r.target);
+    const changed=JSON.stringify(norm(cur&&cur.data?JSON.parse(cur.data):{}))!==JSON.stringify(norm(JSON.parse(r.before||'{}')));
+    confirmBox(`اعتماد طلب ${r.byName} ونشره؟${changed?' تنبيه: نُشرت تعديلات أخرى على هذه الصفحة بعد إرسال الطلب، والاعتماد سيستبدلها بنسخة الطلب. يُفضّل معاينته أولاً.':''}`,async()=>{
+      await API.patch('pages',r.target,{data:r.data,updatedAt:now(),updatedBy:St.me.name});
+      await API.patch('requests',r.id,{status:'approved',decidedAt:now(),decidedBy:St.me.name});
+      await log('اعتماد',r.summary+' (من '+r.byName+')',r.site);toast('اعتُمد الطلب ونُشر.');await refresh()},'نعم، اعتمد')});
+  $('#view').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const r=R(b.dataset.no);
+    form('رفض الطلب',[{k:'note',l:'سبب الرفض (يراه المسؤول)',t:'area'}],{},async d=>{await API.patch('requests',r.id,{status:'rejected',note:d.note,decidedAt:now(),decidedBy:St.me.name});await log('رفض',r.summary,r.site);toast('رُفض الطلب.');await refresh()},'رفض الطلب')});
 };
 
-const siteOpts=()=>[['*','كل المواقع'],...St.sites.map(s=>[s.id,s.name])];
+/* ---------- المسؤولون ---------- */
+const pageOpts=()=>[['*','كل الصفحات'],...registry().map(p=>[p.id,p.name])];
+const pagesLabel=s=>(s||[]).map(x=>x==='*'?'كل الصفحات':pageName(x)).join('، ')||'لا شيء';
 V.users=()=>{
-  $('#view').innerHTML=`<div class="bar"><button class="btn p" id="addU">+ إضافة مسؤول</button></div><div class="list">${St.users.map(u=>`<div class="item"><div class="t"><h4>${esc(u.name)} ${u.role==='admin'?'<span class="tag">مدير عام</span>':'<span class="tag">مسؤول</span>'}${u.active?'':'<span class="tag pending">موقوف</span>'}</h4><p dir="ltr" style="text-align:right">${esc(u.email)}</p><p>المواقع: ${esc((u.sites||[]).map(s=>s==='*'?'كل المواقع':siteName(s)).join('، ')||'لا شيء')}</p></div>
+  $('#view').innerHTML=`<div class="bar"><button class="btn p" id="addU">+ إضافة مسؤول</button></div><div class="list">${St.users.map(u=>`<div class="item"><div class="t"><h4>${esc(u.name)} <span class="tag">${u.role==='admin'?'مدير عام':'مسؤول'}</span>${u.active?'':'<span class="tag pending">موقوف</span>'}</h4><p dir="ltr" style="text-align:right">${esc(u.email)}</p><p>الصفحات: ${esc(pagesLabel(u.sites))}</p></div>
     ${u.id===St.me.uid?'<span class="hint">أنت</span>':`<div class="acts"><button class="btn s" data-eu="${esc(u.id)}">تعديل</button><button class="btn s ${u.active?'d':''}" data-tu="${esc(u.id)}">${u.active?'إيقاف':'تفعيل'}</button></div>`}</div>`).join('')}</div>
     <p class="hint" style="margin-top:14px">المسؤول الموقوف لا يستطيع الدخول إلى اللوحة، وتبقى سجلاته محفوظة.</p>`;
   const roleF={k:'role',l:'الصلاحية',t:'select',o:[['editor','مسؤول: تعديلاته تنتظر اعتمادك'],['admin','مدير عام: ينشر مباشرة ويعتمد ويدير المسؤولين']]};
-  $('#addU').onclick=()=>form('إضافة مسؤول',[{k:'name',l:'الاسم',req:1},{k:'email',l:'البريد الإلكتروني',t:'email',req:1,dir:'ltr'},{k:'password',l:'كلمة مرور مؤقتة (6 أحرف على الأقل)',t:'password',req:1,h:'أبلغ المسؤول بها بنفسك، ويمكنه تغييرها لاحقاً.'},roleF,{k:'sites',l:'المواقع المسموح بها',t:'checks',o:siteOpts()}],{role:'editor',sites:[St.site].filter(Boolean)},
-    async d=>{if(!d.sites.length)throw{message:'اختر موقعاً واحداً على الأقل.'};const uid=await API.createManager(d);await API.put('users',uid,{name:d.name,email:d.email.toLowerCase(),role:d.role,sites:d.sites,active:true});await API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,action:'مسؤولون',summary:'إضافة '+d.name});toast('أُضيف المسؤول.');refresh()},'إضافة');
+  const sitesF={k:'sites',l:'الصفحات التي يعدّلها',t:'checks',o:pageOpts()};
+  $('#addU').onclick=()=>form('إضافة مسؤول',[{k:'name',l:'الاسم',req:1},{k:'email',l:'البريد الإلكتروني',t:'email',req:1,dir:'ltr'},{k:'password',l:'كلمة مرور مؤقتة (6 أحرف على الأقل)',t:'password',req:1,h:'أبلغ المسؤول بها بنفسك، ويستطيع تغييرها بعد الدخول.'},roleF,sitesF],{role:'editor',sites:[]},
+    async d=>{if(!d.sites.length)throw{message:'اختر صفحة واحدة على الأقل.'};
+      const sec=firebase.initializeApp(CFG,'sec'+now());let uid;
+      try{const c=await sec.auth().createUserWithEmailAndPassword(d.email,d.password);uid=c.user.uid;await sec.auth().signOut()}finally{sec.delete()}
+      await API.put('users',uid,{name:d.name,email:d.email.toLowerCase(),role:d.role,sites:d.sites,active:true});await log('مسؤولون','إضافة '+d.name);toast('أُضيف المسؤول.');await refresh()},'إضافة');
   $('#view').querySelectorAll('[data-eu]').forEach(b=>b.onclick=()=>{const u=St.users.find(x=>x.id===b.dataset.eu);
-    form('تعديل المسؤول',[{k:'name',l:'الاسم',req:1},roleF,{k:'sites',l:'المواقع المسموح بها',t:'checks',o:siteOpts()}],u,async d=>{await API.patch('users',u.id,d);await API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,action:'مسؤولون',summary:'تعديل صلاحيات '+d.name});toast('حُفظت الصلاحيات.');refresh()})});
-  $('#view').querySelectorAll('[data-tu]').forEach(b=>b.onclick=async()=>{const u=St.users.find(x=>x.id===b.dataset.tu);await API.patch('users',u.id,{active:!u.active});await API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,action:'مسؤولون',summary:(u.active?'إيقاف ':'تفعيل ')+u.name});refresh()});
+    form('تعديل المسؤول',[{k:'name',l:'الاسم',req:1},roleF,sitesF],u,async d=>{await API.patch('users',u.id,d);await log('مسؤولون','تعديل صلاحيات '+d.name);toast('حُفظت الصلاحيات.');await refresh()})});
+  $('#view').querySelectorAll('[data-tu]').forEach(b=>b.onclick=async()=>{const u=St.users.find(x=>x.id===b.dataset.tu);await API.patch('users',u.id,{active:!u.active});await log('مسؤولون',(u.active?'إيقاف ':'تفعيل ')+u.name);await refresh()});
 };
 
-V.sites=()=>{
-  const pid=cfg?.projectId||'PROJECT_ID';
-  $('#view').innerHTML=`<div class="bar"><button class="btn p" id="addS">+ إضافة موقع</button></div><div class="list">${St.sites.map(s=>`<div class="item" style="flex-direction:column"><div style="display:flex;gap:10px;width:100%;flex-wrap:wrap"><div class="t"><h4>${esc(s.name)}</h4><p dir="ltr" style="text-align:right">${esc(s.url)}</p></div><div class="acts"><button class="btn s" data-es="${esc(s.id)}">تعديل</button><button class="btn s d" data-ds="${esc(s.id)}">حذف</button></div></div>
-    <details style="width:100%"><summary class="hint" style="cursor:pointer">كود ربط هذا الموقع باللوحة</summary><p class="hint">ضع هذا السطر قبل &lt;/body&gt; في ملف index.html للموقع:</p><code class="snip">&lt;script src="https://ammar2525.github.io/naim-panel/naim-live.js" data-project="${esc(pid)}" data-site="${esc(s.id)}" defer&gt;&lt;/script&gt;</code></details></div>`).join('')||'<div class="empty">لا توجد مواقع.</div>'}</div>`;
-  const f=[{k:'id',l:'رمز الموقع (بالإنجليزية، مثل اسم المستودع)',req:1,dir:'ltr'},{k:'name',l:'اسم الموقع',req:1},{k:'url',l:'رابط الموقع',t:'url',req:1,dir:'ltr'}];
-  $('#addS').onclick=()=>form('إضافة موقع',f,{},async d=>{const id=d.id.replace(/[^\w-]/g,'');if(St.sites.find(s=>s.id===id))throw{message:'هذا الرمز مستخدم.'};await API.put('sites',id,{name:d.name,url:d.url,createdAt:now()});await API.put('settings',id,{siteTitle:d.name,texts:{}});await API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,site:id,action:'مواقع',summary:'إضافة موقع '+d.name});St.site=id;toast('أُضيف الموقع.');refresh()},'إضافة');
-  $('#view').querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{const s=St.sites.find(x=>x.id===b.dataset.es);form('تعديل الموقع',f.slice(1),s,async d=>{await API.patch('sites',s.id,d);toast('حُفظ.');refresh()})});
-  $('#view').querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>{const s=St.sites.find(x=>x.id===b.dataset.ds);const n=St.items.filter(i=>i.site===s.id).length;
-    confirmBox(`إزالة «${s.name}» من اللوحة مع ${n} مادة من محتواه؟ لا يمكن التراجع، والموقع نفسه على GitHub لا يُحذف.`,async()=>{for(const i of St.items.filter(i=>i.site===s.id))await API.del('items',i.id);await API.del('settings',s.id);await API.del('sites',s.id);await API.add('log',{at:now(),by:St.me.uid,byName:St.me.name,action:'مواقع',summary:'إزالة موقع '+s.name});toast('أُزيل الموقع من اللوحة.');refresh()},'نعم، أزله')});
+/* ---------- الصفحات المربوطة ---------- */
+V.pages=()=>{
+  $('#view').innerHTML=`<div class="note">لربط صفحة جديدة باللوحة: ضع في ملفها قبل &lt;/body&gt; السطر الظاهر عند الضغط على «كود الربط»، ثم أضفها هنا بالرمز نفسه.</div>
+  <div class="bar"><button class="btn p" id="addP">+ إضافة صفحة</button></div>
+  ${groupedPages(registry(),p=>`<button class="btn s" data-code="${esc(p.id)}">كود الربط</button><button class="btn s" data-ep="${esc(p.id)}">تعديل</button><button class="btn s d" data-dp="${esc(p.id)}">إزالة</button>`)}`;
+  const f=[{k:'id',l:'رمز الصفحة (بالإنجليزية بلا مسافات)',req:1,dir:'ltr'},{k:'name',l:'اسم الصفحة',req:1},{k:'path',l:'مسار الصفحة',req:1,dir:'ltr',h:'مثال: /naim-apple-sample/index.html'},{k:'group',l:'المجموعة',req:1}];
+  $('#addP').onclick=()=>form('إضافة صفحة',f,{},async d=>{const id=d.id.replace(/[^\w-]/g,'');if(pageOf(id)?.path)throw{message:'هذا الرمز مستخدم.'};await API.patch('pages',id,{name:d.name,path:d.path.startsWith('/')?d.path:'/'+d.path,group:d.group,order:999});await log('صفحات','إضافة '+d.name);await refresh()},'إضافة');
+  $('#view').querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>{const id=b.dataset.code;$('#mbox').innerHTML=`<h3>كود ربط «${esc(pageName(id))}»</h3><p class="hint">ضعه قبل &lt;/body&gt; في ملف الصفحة:</p><code class="snip">&lt;script src="https://ammar2525.github.io/naim-panel/naim-cms.js" data-site="${esc(id)}"&gt;&lt;/script&gt;</code><div class="mact"><button class="btn" id="mCancel">إغلاق</button></div>`;$('#modal').classList.remove('hidden');$('#mCancel').onclick=close});
+  $('#view').querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{const p=pageOf(b.dataset.ep);form('تعديل الصفحة',f.slice(1),p,async d=>{await API.patch('pages',p.id,d);await refresh()})});
+  $('#view').querySelectorAll('[data-dp]').forEach(b=>b.onclick=()=>{const p=pageOf(b.dataset.dp);confirmBox(`إزالة «${p.name}» من اللوحة مع تعديلاتها المنشورة؟ تعود الصفحة إلى نصوصها الأصلية، والصفحة نفسها على GitHub لا تُحذف.`,async()=>{await API.del('pages',p.id);await log('صفحات','إزالة '+p.name);await refresh()},'نعم، أزلها')});
 };
 
-V.log=()=>{$('#view').innerHTML=St.log.length?`<div class="list">${St.log.map(l=>`<div class="item"><div class="t"><h4><span class="tag">${esc(l.action)}</span>${esc(l.summary)}</h4><p>${esc(l.byName)}${l.site?' · '+esc(siteName(l.site)):''} · ${fmt(l.at)}</p></div></div>`).join('')}</div>`:'<div class="empty">السجل فارغ.</div>'};
+V.log=()=>{$('#view').innerHTML=St.logs.length?`<div class="list">${St.logs.map(l=>`<div class="item"><div class="t"><h4><span class="tag">${esc(l.action)}</span>${esc(l.summary)}</h4><p>${esc(l.byName)}${l.site?' · '+esc(pageName(l.site)):''} · ${fmt(l.at)}</p></div></div>`).join('')}</div>`:'<div class="empty">السجل فارغ.</div>'};
 
 /* ---------- الدخول ---------- */
 let creating=false;
 async function enter(u){
   if(creating)return;
   if(!u){$('#app').classList.add('hidden');$('#gate').classList.remove('hidden');
-    if(API.mode==='firebase'&&!(await API.ownerExists().catch(()=>true))){$('#loginForm').classList.add('hidden');$('#ownerForm').classList.remove('hidden')}
-    return}
+    const owner=await API.get('config','owner').catch(()=>({}));
+    $('#loginForm').classList.toggle('hidden',!owner);$('#ownerForm').classList.toggle('hidden',!!owner);return}
   const p=await API.get('users',u.uid).catch(()=>null);
-  if(!p||!p.active){$('#lErr').textContent=p?'حسابك موقوف. راجع المدير العام.':'هذا الحساب غير مضاف كمسؤول في اللوحة.';await API.signOut();return}
+  if(!p||!p.active){await auth.signOut();$('#lErr').textContent=p?'حسابك موقوف. راجع المدير العام.':'هذا الحساب غير مضاف كمسؤول في اللوحة.';return}
   St.me={uid:u.uid,...p};St.tab='home';
   $('#gate').classList.add('hidden');$('#app').classList.remove('hidden');
   await refresh();
 }
-$('#loginForm').onsubmit=async e=>{e.preventDefault();$('#lErr').textContent='';try{await API.signIn($('#lEmail').value,$('#lPass').value)}catch(er){$('#lErr').textContent=msg(er)}};
-$('#ownerForm').onsubmit=async e=>{e.preventDefault();$('#oErr').textContent='';creating=true;try{await API.createOwner($('#oName').value.trim(),$('#oEmail').value,$('#oPass').value);creating=false;$('#ownerForm').classList.add('hidden');$('#loginForm').classList.remove('hidden');const u=firebase.auth().currentUser;await enter({uid:u.uid,email:u.email})}catch(er){creating=false;$('#oErr').textContent=msg(er)}};
-$('#logout').onclick=()=>API.signOut();
-$('#asAdmin').onclick=()=>API.signIn('admin@demo','123456');
-$('#asEditor').onclick=()=>API.signIn('editor@demo','123456');
-
-(async()=>{
-  if(API.mode==='firebase'){$('#modeMark').classList.add('hidden');$('#demoBox').classList.add('hidden')}
-  else $('#gateSub').textContent='جرّب اللوحة بالأزرار أدناه، أو ادخل بـ admin@demo أو editor@demo وكلمة المرور 123456.';
-  try{await API.init();API.onAuth(u=>enter(u).catch(er=>{$('#lErr').textContent=msg(er)}))}
-  catch(er){$('#lErr').textContent='تعذّر الاتصال بقاعدة البيانات: '+msg(er)}
-})();
+$('#loginForm').onsubmit=async e=>{e.preventDefault();$('#lErr').textContent='';try{await auth.signInWithEmailAndPassword($('#lEmail').value.trim(),$('#lPass').value)}catch(er){$('#lErr').textContent=msg(er)}};
+$('#forgot').onclick=async()=>{const em=$('#lEmail').value.trim();if(!em){$('#lErr').textContent='اكتب بريدك أولاً ثم اضغط «نسيت كلمة المرور».';return}try{await auth.sendPasswordResetEmail(em);$('#lErr').textContent='أُرسل رابط تعيين كلمة المرور إلى بريدك (راجع البريد غير المرغوب أيضاً).'}catch(er){$('#lErr').textContent=msg(er)}};
+$('#ownerForm').onsubmit=async e=>{e.preventDefault();$('#oErr').textContent='';creating=true;try{const c=await auth.createUserWithEmailAndPassword($('#oEmail').value.trim(),$('#oPass').value);const uid=c.user.uid;await API.put('config','owner',{uid});await API.put('users',uid,{name:$('#oName').value.trim(),email:$('#oEmail').value.trim().toLowerCase(),role:'admin',sites:['*'],active:true});creating=false;await enter(c.user)}catch(er){creating=false;$('#oErr').textContent=msg(er)}};
+$('#logout').onclick=()=>{if(St.tab==='edit'&&Ed.dirty()){confirmBox('لديك تعديلات لم تُحفظ. هل تخرج؟',()=>{Ed.reset();auth.signOut()},'نعم، اخرج');return}Ed.reset();auth.signOut()};
+$('#chPass').onclick=()=>form('تغيير كلمة المرور',[{k:'p1',l:'كلمة المرور الجديدة (6 أحرف على الأقل)',t:'password',req:1},{k:'p2',l:'أعد كتابتها',t:'password',req:1}],{},async d=>{if(d.p1!==d.p2)throw{message:'الكلمتان غير متطابقتين.'};await auth.currentUser.updatePassword(d.p1);toast('تغيّرت كلمة المرور.')},'تغيير');
+window.addEventListener('beforeunload',e=>{if(St.tab==='edit'&&Ed.dirty()){e.preventDefault();e.returnValue=''}});
+auth.onAuthStateChanged(u=>enter(u).catch(er=>{$('#lErr').textContent=msg(er)}));
 }
 </script>
 </body>

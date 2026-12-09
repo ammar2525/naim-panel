@@ -324,7 +324,7 @@ window.addEventListener('message',e=>{
       if(Ed.docId&&reg!==Ed.page)Ed.req=null;
       Ed.docId=d.site;Ed.page=reg||null;Ed.sel=null;if(reg&&$('#edSel'))$('#edSel').value=reg;loadPub()}
     else Ed.push()}
-  else if(d.type==='cms:pick'){Ed.sel=d.key;drawProps()}
+  else if(d.type==='cms:pick'){Ed.sel=d.key;drawProps();if(innerWidth<1000)$('#props')?.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(d.type==='cms:applied'){Ed.missing=d.missing||[];drawWarn()}
 });
 async function loadPub(){

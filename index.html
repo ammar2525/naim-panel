@@ -219,7 +219,14 @@ const log=(action,summary,site)=>API.add('log',{at:now(),by:St.me.uid,byName:St.
 /* ---------- الحالة ---------- */
 const St={me:null,pages:[],users:[],requests:[],logs:[],tab:'home'};
 const isAdmin=()=>St.me?.role==='admin';
-const canPage=id=>isAdmin()||(St.me?.sites||[]).includes('*')||(St.me?.sites||[]).includes(id);
+const canPage=id=>isAdmin()||(St.me?.sites||[]).includes('*')||(St.me?.sites||[]).includes(id)||(id==='album'&&(St.me?.sites||[]).includes('album:*'));
+/* ألبوم الصور يجمع صور عدة صفحات: كل مجموعة صور تتبع صفحتها */
+const GROUP_PAGE={zeraa_img:'zeraa',ships:'qalafa',tools:'qalafa',families:'ch6',ch1:'ch1',ch2:'ch2',ch3:'ch3',ch4:'ch4',ch5:'ch5',ch6:'ch6',east:'east',center:'center',south:'south',west:'west',burhama:'burhama'};
+const GROUP_NAME={zeraa_img:'الزراعة',ships:'السفن',tools:'معدات القلافة',families:'العوائل'};
+/* null = كل صور الألبوم؛ وإلا مجموعة الصور المسموحة لهذا المسؤول */
+function albumScope(){const s=St.me?.sites||[];if(isAdmin()||s.includes('*')||s.includes('album:*'))return null;return new Set(Object.keys(GROUP_PAGE).filter(g=>s.includes(GROUP_PAGE[g])))}
+const scoped=()=>Ed.page==='album'&&albumScope()!==null;
+const itemAllowed=it=>!scoped()||(!!it&&!!it.g&&albumScope().has(it.g));
 const pageOf=id=>St.pages.find(p=>p.id===id);
 const pageName=id=>pageOf(id)?.name||id;
 const registry=()=>St.pages.filter(p=>p.path).sort((a,b)=>(a.group||'').localeCompare(b.group||'','ar')||(a.order||0)-(b.order||0));
@@ -353,7 +360,10 @@ function drawProps(){
   const P=$('#props');if(!P)return;
   const D=Ed.draft;D.edits=D.edits||{};D.adds=D.adds||{};D.vars=D.vars||{};
   let sel='';
-  if(Ed.sel){
+  const sc=scoped(),scope=sc?albumScope():null;
+  const allowedSel=!Ed.sel||!sc||(Ed.sel.startsWith('add:')?((Ed.draft.adds||{})[Ed.sel.slice(4)]||{}).g&&scope.has(Ed.draft.adds[Ed.sel.slice(4)].g):itemAllowed(curItem()));
+  if(Ed.sel&&!allowedSel){sel=`<div class="note w">هذا العنصر خارج صلاحيتك. في ألبوم الصور تعدّل فقط صور: ${esc([...scope].map(g=>GROUP_NAME[g]||pageName(GROUP_PAGE[g])).join('، ')||'لا شيء من صفحاتك')}.</div>`}
+  else if(Ed.sel){
     const isAdd=Ed.sel.startsWith('add:'),aid=Ed.sel.slice(4),it=curItem();
     const e=isAdd?(D.adds[aid]||{}):(D.edits[Ed.sel]||{});
     const full=isAdd?'':(it?(it.full??it.x):'');
@@ -366,11 +376,11 @@ function drawProps(){
     <div class="row" style="margin-top:10px"><label>الخلفية</label><input id="pBg" type="color" value="${esc(e.bg||'#ffffff')}"><button class="btn s" id="pBgx">${e.bg?'إلغاء الخلفية':'بلا تغيير'}</button></div>
     <label class="switch" style="margin-top:12px"><input type="checkbox" id="pDel" ${e.del?'checked':''}> إخفاء هذا العنصر من الصفحة</label>
     <div class="row" style="margin-top:12px"><button class="btn s" id="pAdd">+ إضافة فقرة بعده</button>${isAdd?'<button class="btn s d" id="pRm">حذف الفقرة المضافة</button>':(D.edits[Ed.sel]?'<button class="btn s" id="pUndo">التراجع عن تعديل هذا العنصر</button>':'')}</div>`;
-  }else sel=`<p class="hint">اضغط على أي نص أو عنوان أو زر في الصفحة لتعديله.</p>`;
+  }else sel=`<p class="hint">اضغط على أي نص أو عنوان أو زر في الصفحة لتعديله.${sc?` في ألبوم الصور تعدّل فقط أوصاف صور: ${esc([...scope].map(g=>GROUP_NAME[g]||pageName(GROUP_PAGE[g])).join('، ')||'لا شيء من صفحاتك')}.`:''}</p>`;
   const nE=Object.keys(D.edits).length,nA=Object.keys(D.adds).length,nV=Object.keys(D.vars).length;
   if(Ed.docId&&(!Ed.page||!canPage(Ed.page))){P.innerHTML=`<h3>صفحة غير متاحة</h3><p class="hint">هذه الصفحة ${Ed.page?'ليست ضمن الصفحات المسموح لك بتعديلها':'غير مضافة إلى اللوحة'}. ارجع إلى صفحة من القائمة أعلاه.</p>`;return}
   P.innerHTML=`<h3>${esc(pageName(Ed.page))}</h3><div id="edWarn"></div>${sel}<hr class="sep">
-  <details><summary style="cursor:pointer;font-weight:500">ألوان الصفحة العامة${nV?` (${nV} معدّل)`:''}</summary>${Ed.vars.length?`<p class="hint">ألوان التصميم الأساسية. تغيير لون يغيّره في كل مكان يُستخدم فيه.</p><div class="vars">${Ed.vars.map(v=>`<input type="color" data-var="${esc(v.n)}" value="${esc(D.vars[v.n]||v.hex)}" aria-label="${esc(v.n)}"><span>${esc(v.n)}${D.vars[v.n]?' ✎':''}</span>`).join('')}</div><button class="btn s" id="vReset" style="margin-top:10px">إرجاع الألوان الأصلية</button>`:'<p class="hint">لا توجد ألوان عامة قابلة للتغيير في هذه الصفحة.</p>'}
+  <details ${sc?'hidden':''}><summary style="cursor:pointer;font-weight:500">ألوان الصفحة العامة${nV?` (${nV} معدّل)`:''}</summary>${Ed.vars.length?`<p class="hint">ألوان التصميم الأساسية. تغيير لون يغيّره في كل مكان يُستخدم فيه.</p><div class="vars">${Ed.vars.map(v=>`<input type="color" data-var="${esc(v.n)}" value="${esc(D.vars[v.n]||v.hex)}" aria-label="${esc(v.n)}"><span>${esc(v.n)}${D.vars[v.n]?' ✎':''}</span>`).join('')}</div><button class="btn s" id="vReset" style="margin-top:10px">إرجاع الألوان الأصلية</button>`:'<p class="hint">لا توجد ألوان عامة قابلة للتغيير في هذه الصفحة.</p>'}
     <div class="row" style="margin-top:12px"><label for="zm">تكبير الصفحة</label><select id="zm" style="width:auto">${[0.9,1,1.1,1.2].map(z=>`<option value="${z}" ${(+D.zoom||1)===z?'selected':''}>${Math.round(z*100)}%</option>`).join('')}</select></div></details>
   <hr class="sep"><div id="chgBox"></div>
   <div class="savebar"><button class="btn p" id="pSave" ${Ed.dirty()?'':'disabled'}>${isAdmin()?'نشر التعديلات':'إرسال للاعتماد'}</button><button class="btn" id="pDiscard" ${Ed.dirty()?'':'disabled'}>إلغاء ما لم يُحفظ</button></div>`;
@@ -378,7 +388,7 @@ function drawProps(){
   const E=()=>{if(Ed.sel.startsWith('add:'))return D.adds[Ed.sel.slice(4)];const it=curItem();return D.edits[Ed.sel]||(D.edits[Ed.sel]={o:it?it.o:''})};
   const clean=()=>{if(!Ed.sel.startsWith('add:')){const e=D.edits[Ed.sel];if(e&&!('t' in e)&&!e.fs&&!e.c&&!e.bg&&!e.del)delete D.edits[Ed.sel]}};
   const live=()=>{clean();Ed.send({type:'cms:apply',data:D});const s=$('#pSave'),x=$('#pDiscard');if(s){s.disabled=!Ed.dirty();x.disabled=!Ed.dirty()}drawChg()};
-  if(Ed.sel){
+  if(Ed.sel&&allowedSel){
     const it=curItem();
     $('#pT')?.addEventListener('input',e=>{const o=E(),v=e.target.value;if(!Ed.sel.startsWith('add:')&&it&&v===(it.full??it.x))delete o.t;else o.t=v;live()});
     $('#pFs').onchange=e=>{const o=E();if(e.target.value)o.fs=+e.target.value;else delete o.fs;live();drawProps()};
@@ -387,13 +397,14 @@ function drawProps(){
     $('#pBg').oninput=e=>{E().bg=e.target.value;live()};$('#pBg').onchange=drawProps;
     $('#pBgx').onclick=()=>{delete E().bg;live();drawProps()};
     $('#pDel').onchange=e=>{const o=E();if(e.target.checked)o.del=true;else delete o.del;live();drawProps()};
-    $('#pAdd').onclick=()=>{const id=now().toString(36);const it2=curItem();D.adds[id]={after:Ed.sel,o:Ed.sel.startsWith('add:')?'':(it2?it2.o:''),tag:'p',t:'نص جديد',at:now()};Ed.sel='add:'+id;Ed.push();setTimeout(()=>Ed.send({type:'cms:select',key:Ed.sel}),300)};
+    $('#pAdd').onclick=()=>{const id=now().toString(36);const it2=curItem();D.adds[id]={after:Ed.sel,o:Ed.sel.startsWith('add:')?'':(it2?it2.o:''),tag:'p',t:'نص جديد',at:now()};if(sc)D.adds[id].g=Ed.sel.startsWith('add:')?(D.adds[Ed.sel.slice(4)]||{}).g:(it2||{}).g;Ed.sel='add:'+id;Ed.push();setTimeout(()=>Ed.send({type:'cms:select',key:Ed.sel}),300)};
     $('#pRm')?.addEventListener('click',()=>{const id=Ed.sel.slice(4);Object.values(D.adds).forEach(a=>{if(a.after==='add:'+id)a.after=D.adds[id].after,a.o=D.adds[id].o});delete D.adds[id];Ed.sel=null;Ed.push()});
     $('#pUndo')?.addEventListener('click',()=>{delete D.edits[Ed.sel];Ed.push()});
   }
+  if(sc){$('#zm')?.closest('details')?.remove()}
   P.querySelectorAll('[data-var]').forEach(i=>{i.oninput=()=>{D.vars[i.dataset.var]=i.value;live()};i.onchange=drawProps});
   $('#vReset')?.addEventListener('click',()=>{D.vars={};Ed.push()});
-  $('#zm').onchange=e=>{const z=+e.target.value;if(z===1)delete D.zoom;else D.zoom=z;Ed.push()};
+  $('#zm')&&($('#zm').onchange=e=>{const z=+e.target.value;if(z===1)delete D.zoom;else D.zoom=z;Ed.push()});
   $('#pDiscard').onclick=()=>confirmBox('إلغاء كل التعديلات التي لم تُحفظ في هذه الصفحة؟',()=>{Ed.draft=clone(Ed.pub);Ed.sel=null;Ed.req=null;$('#edReq').innerHTML='';Ed.push()},'نعم، ألغِها');
   $('#pSave').onclick=saveEdit;
 }
@@ -453,8 +464,8 @@ V.requests=()=>{
 };
 
 /* ---------- المسؤولون ---------- */
-const pageOpts=()=>[['*','كل الصفحات'],...registry().map(p=>[p.id,p.name])];
-const pagesLabel=s=>(s||[]).map(x=>x==='*'?'كل الصفحات':pageName(x)).join('، ')||'لا شيء';
+const pageOpts=()=>[['*','كل الصفحات'],...registry().flatMap(p=>p.id==='album'?[['album','ألبوم الصور: صور صفحاته فقط'],['album:*','ألبوم الصور: كل الصور']]:[[p.id,p.name]])];
+const pagesLabel=s=>(s||[]).map(x=>x==='*'?'كل الصفحات':x==='album'?'ألبوم الصور (صور صفحاته فقط)':x==='album:*'?'ألبوم الصور (كل الصور)':pageName(x)).join('، ')||'لا شيء';
 V.users=()=>{
   $('#view').innerHTML=`<div class="bar"><button class="btn p" id="addU">+ إضافة مسؤول</button></div><div class="list">${St.users.map(u=>`<div class="item"><div class="t"><h4>${esc(u.name)} <span class="tag">${u.role==='admin'?'مدير عام':'مسؤول'}</span>${u.active?'':'<span class="tag pending">موقوف</span>'}</h4><p dir="ltr" style="text-align:right">${esc(u.email)}</p><p>الصفحات: ${esc(pagesLabel(u.sites))}</p></div>
     ${u.id===St.me.uid?'<span class="hint">أنت</span>':`<div class="acts"><button class="btn s" data-eu="${esc(u.id)}">تعديل</button><button class="btn s ${u.active?'d':''}" data-tu="${esc(u.id)}">${u.active?'إيقاف':'تفعيل'}</button></div>`}</div>`).join('')}</div>

@@ -81,6 +81,9 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 .nav button[aria-current=true]{background:rgba(255,255,255,.14)}
 .nav button:hover{background:rgba(255,255,255,.08)}
 .nav button:focus-visible{outline:3px solid var(--warn)}
+.navlink{display:flex;align-items:center;padding:11px 12px;margin-top:4px;border-radius:10px;font-weight:500;color:inherit;text-decoration:none;border:1px dashed rgba(255,255,255,.3)}
+.navlink:hover{background:rgba(255,255,255,.08)}
+@media(max-width:820px){.navlink{display:inline-flex;margin:6px 0 0}}
 .badge{background:var(--warn);color:#fff;border-radius:99px;font-size:12px;padding:0 8px;min-width:22px;text-align:center}
 .who{margin-top:auto;padding:12px;border-top:1px solid rgba(255,255,255,.15);font-size:14px}
 .who .btn{margin-top:8px;width:100%;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)}
@@ -95,6 +98,7 @@ label{display:block;font-weight:500;margin:14px 0 6px}
   <aside class="side">
     <a class="slogo" href="https://ammar2525.github.io/naim-apple-sample/#home" target="_blank" rel="noopener" title="فتح موقع مركز النعيم"><img src="https://ammar2525.github.io/naim-apple-sample/img/logo-color.webp" alt="مركز النعيم الثقافي والتراثي"><small>لوحة تحكم مواقع النعيم</small></a>
     <nav class="nav" id="nav"></nav>
+    <a class="navlink" href="https://ammar2525.github.io/naim-panel/library.html" target="_blank" rel="noopener">مكتبة الصور</a>
     <div class="who"><div><b id="meName"></b><div id="meRole" style="opacity:.8"></div></div><div><button class="btn s" id="chPass">تغيير كلمة المرور</button><button class="btn s" id="logout">خروج</button></div></div>
   </aside>
   <main class="main">

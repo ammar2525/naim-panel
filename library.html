@@ -32,6 +32,8 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 .hint{color:var(--mute);font-size:14px}
 .hidden{display:none!important}
 .err{color:var(--warn);font-size:14px;min-height:1em}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400}.chk input{width:20px;min-height:20px}
+.embOnly{display:none}html.embed .embOnly{display:inline-flex;align-items:center;justify-content:center}html.embed body{background:transparent}html.embed .top,html.embed .demo,html.embed .app{display:none!important}html.embed .login{margin:4vh auto}html.embed .modal{background:transparent}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -66,6 +68,7 @@ label{display:block;font-weight:500;margin:14px 0 6px}
   <label for="lPass">كلمة المرور</label><input id="lPass" type="password" dir="ltr" required autocomplete="current-password">
   <button class="btn p" type="submit">دخول</button>
   <p class="err" id="lErr"></p>
+  <button class="btn embOnly" type="button" id="lClose" style="margin-top:6px">إغلاق</button>
 </form>
 
 <style>
@@ -155,7 +158,12 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 {
 const PROJECT='naim-panel';
 const CFG={apiKey:"AIzaSyCApBKr89ycWYYsZ9j1c8UIb9cd-FLfo2s",authDomain:"naim-panel.firebaseapp.com",projectId:"naim-panel",storageBucket:"naim-panel.firebasestorage.app",messagingSenderId:"106036533726",appId:"1:106036533726:web:95d7837380b950ae94e54f"};
-const LIVE=location.hostname==='ammar2525.github.io'&&!new URLSearchParams(location.search).has('demo');
+const QS=new URLSearchParams(location.search);
+const LIVE=location.hostname==='ammar2525.github.io'&&!QS.has('demo');
+/* وضع الدمج: تُفتح المكتبة داخل صفحة من المواقع (مثل ألبوم الصور) لرفع الصور مباشرة */
+const EMBED=QS.has('embed'),FROM=(QS.get('from')||'').replace(/[^\w-]/g,'').slice(0,40);
+const tell=m=>{if(EMBED&&parent!==window)try{parent.postMessage(m,location.origin)}catch(e){}};
+if(EMBED)document.documentElement.classList.add('embed');
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now();
@@ -169,7 +177,7 @@ const St={me:null,imgs:[],folders:[],pages:{},cur:'*',q:'',sort:'new'};
 const isAdmin=()=>St.me?.role==='admin';
 const canEdit=im=>isAdmin()||im.by===St.me?.uid;
 const keyOf=im=>im.folder?'f:'+im.folder:im.page?'p:'+im.page:'none';
-const keyName=k=>k==='*'?'كل الصور':k==='none'?'بدون مجلد':k.startsWith('p:')?'صور صفحة: '+(St.pages[k.slice(2)]||k.slice(2)):k.slice(2);
+const keyName=k=>k==='*'?'كل الصور':k==='q'?'بانتظار الاعتماد للألبوم':k==='none'?'بدون مجلد':k.startsWith('p:')?'صور صفحة: '+(St.pages[k.slice(2)]||k.slice(2)):k.slice(2);
 
 /* ---------- ضغط الصور (كما في لوحة التحكم) ومصغرة سريعة للعرض ---------- */
 async function shrink(src,max,q,limit){
@@ -189,7 +197,7 @@ async function liveBackend(){
   const V='https://www.gstatic.com/firebasejs/10.12.2/';
   await loadScript(V+'firebase-app-compat.js');await loadScript(V+'firebase-auth-compat.js');await loadScript(V+'firebase-firestore-compat.js');
   firebase.initializeApp(CFG);const auth=firebase.auth(),db=firebase.firestore();
-  const val=f=>f==null?undefined:'stringValue' in f?f.stringValue:'integerValue' in f?+f.integerValue:'doubleValue' in f?+f.doubleValue:undefined;
+  const val=f=>f==null?undefined:'stringValue' in f?f.stringValue:'integerValue' in f?+f.integerValue:'doubleValue' in f?+f.doubleValue:'booleanValue' in f?f.booleanValue:undefined;
   return {
     auth,
     login:(e,p)=>auth.signInWithEmailAndPassword(e,p),
@@ -200,10 +208,10 @@ async function liveBackend(){
     list:async()=>{
       const tok=await auth.currentUser.getIdToken();
       const r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`,{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},
-        body:JSON.stringify({structuredQuery:{from:[{collectionId:'images'}],select:{fields:['folder','page','name','at','w','h','by','byName','thumb'].map(f=>({fieldPath:f}))}}})});
+        body:JSON.stringify({structuredQuery:{from:[{collectionId:'images'}],select:{fields:['folder','page','name','at','w','h','by','byName','thumb','pub'].map(f=>({fieldPath:f}))}}})});
       if(!r.ok)throw{code:r.status===403?'permission-denied':'',message:'تعذرت قراءة الصور ('+r.status+').'};
       return (await r.json()).filter(x=>x.document).map(x=>{const F=x.document.fields||{},o={id:x.document.name.split('/').pop()};
-        ['folder','page','name','at','w','h','by','byName','thumb'].forEach(k=>{const v=val(F[k]);if(v!==undefined)o[k]=v});return o})},
+        ['folder','page','name','at','w','h','by','byName','thumb','pub'].forEach(k=>{const v=val(F[k]);if(v!==undefined)o[k]=v});return o})},
     full:async id=>{const d=await db.collection('images').doc(id).get();return d.exists?d.data().data:''},
     add:async doc=>(await db.collection('images').add(doc)).id,
     update:(id,p)=>db.collection('images').doc(id).set(p,{merge:true}),
@@ -224,7 +232,7 @@ function demoBackend(){
     x.fillStyle='#fff';x.font='bold 40px Tahoma';x.textAlign='center';x.fillText(label,320,250);return c.toDataURL('image/jpeg',.8)};
   const data={},imgs=[],F=[{id:'d1',name:'السفن والقلافة',at:1},{id:'d2',name:'مجالس النعيم',at:2},{id:'d3',name:'فعاليات المركز',at:3}];
   const seed=[['السفن والقلافة','سفينة 1'],['السفن والقلافة','سفينة 2'],['السفن والقلافة','أدوات القلاف'],['مجالس النعيم','مجلس 1'],['فعاليات المركز','فعالية 1'],['فعاليات المركز','فعالية 2'],['','صورة من الصفحة','qalafa'],['','صورة من الصفحة','ch6']];
-  seed.forEach(([f,n,p],i)=>{const id='s'+i,d=pic(i,n);data[id]=d;imgs.push({id,folder:f||undefined,page:p||'',name:n,at:now()-i*86400000,w:640,h:480,by:'demo',byName:'عمار النشابة',thumb:d})});
+  seed.forEach(([f,n,p],i)=>{const id='s'+i,d=pic(i,n);data[id]=d;imgs.push({id,folder:f||undefined,page:p||'',name:n,at:now()-i*86400000,w:640,h:480,by:'demo',byName:'عمار النشابة',thumb:d,pub:f?i!==2:undefined})});
   return {demo:true,
     profile:async()=>({uid:'demo',name:'عمار النشابة',role:'admin',active:true}),
     pages:async()=>({qalafa:'القلافة · صناعة السفن',ch6:'الباب 6 · العوائل'}),
@@ -243,7 +251,7 @@ const tint=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return COLO
 const icon=(k)=>{const c=k==='*'?'var(--sea)':k==='none'?'var(--mute)':k.startsWith('p:')?'#8c9b98':tint(k);return `<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M1 4a2 2 0 0 1 2-2h8l3 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="${c}"/><path d="M1 9h28v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="${c}" opacity=".75"/><path d="M1 9h28" stroke="#fff" stroke-opacity=".5"/></svg>`};
 function folderKeys(){
   const n={},named=new Set(St.folders.map(f=>f.name));
-  St.imgs.forEach(im=>{const k=keyOf(im);n[k]=(n[k]||0)+1;if(im.folder)named.add(im.folder)});
+  St.imgs.forEach(im=>{const k=keyOf(im);n[k]=(n[k]||0)+1;if(im.folder&&im.pub===false)n.q=(n.q||0)+1;if(im.folder)named.add(im.folder)});
   const A=[...named].sort((a,b)=>a.localeCompare(b,'ar')).map(x=>'f:'+x);
   const P=Object.keys(n).filter(k=>k.startsWith('p:')).sort((a,b)=>keyName(a).localeCompare(keyName(b),'ar'));
   return {n,A,P,none:n.none?['none']:[]};
@@ -251,11 +259,11 @@ function folderKeys(){
 function drawFolders(){
   const {n,A,P,none}=folderKeys();
   const btn=k=>`<button class="fo" data-k="${esc(k)}" aria-current="${St.cur===k}">${icon(k)}<b>${esc(keyName(k))}</b><span>${n[k]||0}</span></button>`;
-  $('#folders').innerHTML=btn('*').replace(`<span>0</span>`,`<span>${St.imgs.length}</span>`)+A.map(btn).join('')+(P.length+none.length?'<div class="sep"></div>':'')+P.map(btn).join('')+none.map(btn).join('');
+  $('#folders').innerHTML=btn('*').replace(`<span>0</span>`,`<span>${St.imgs.length}</span>`)+(isAdmin()&&n.q?btn('q'):'')+A.map(btn).join('')+(P.length+none.length?'<div class="sep"></div>':'')+P.map(btn).join('')+none.map(btn).join('');
   $('#folders').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{St.cur=b.dataset.k;draw()});
 }
 function shown(){
-  const q=St.q.trim();let L=St.imgs.filter(im=>(St.cur==='*'||keyOf(im)===St.cur)&&(!q||(im.name||'').includes(q)||(im.byName||'').includes(q)||(im.folder||'').includes(q)));
+  const q=St.q.trim();let L=St.imgs.filter(im=>(St.cur==='*'||(St.cur==='q'?im.folder&&im.pub===false:keyOf(im)===St.cur))&&(!q||(im.name||'').includes(q)||(im.byName||'').includes(q)||(im.folder||'').includes(q)));
   return L.sort(St.sort==='name'?(a,b)=>(a.name||'').localeCompare(b.name||'','ar'):St.sort==='old'?(a,b)=>(a.at||0)-(b.at||0):(a,b)=>(b.at||0)-(a.at||0));
 }
 let io;
@@ -265,7 +273,7 @@ function draw(){
   const fd=k.startsWith('f:')&&St.folders.find(f=>f.name===k.slice(2));
   $('#fSub').innerHTML=`${L.length} صورة${k.startsWith('p:')?' · صور رُفعت من لوحة التحكم لهذه الصفحة قبل نظام المجلدات':''}${fd&&isAdmin()?` · <button class="btn s" id="renF">إعادة تسمية المجلد</button>${L.length?'':' <button class="btn s d" id="delF">حذف المجلد الفارغ</button>'}`:''}`;
   $('#renF')?.addEventListener('click',()=>renameFolder(fd));$('#delF')?.addEventListener('click',()=>delFolder(fd));
-  $('#grid').innerHTML=L.length?L.map(im=>`<button class="card" data-id="${esc(im.id)}"><div class="ph">${im.thumb?`<img src="${esc(im.thumb)}" alt="${esc(im.name||'')}" loading="lazy">`:'جارٍ التحميل…'}</div><div class="cap"><b>${esc(im.name||'بلا اسم')}</b><small>${esc(fmt(im.at))}</small></div></button>`).join('')
+  $('#grid').innerHTML=L.length?L.map(im=>`<button class="card" data-id="${esc(im.id)}"><div class="ph">${im.thumb?`<img src="${esc(im.thumb)}" alt="${esc(im.name||'')}" loading="lazy">`:'جارٍ التحميل…'}</div><div class="cap"><b>${esc(im.name||'بلا اسم')}</b><small>${esc(fmt(im.at))}${im.folder&&im.pub===false?' · بانتظار الاعتماد':''}</small></div></button>`).join('')
     :`<div class="empty">${St.q?'لا توجد صور تطابق البحث.':'لا توجد صور في هذا المجلد بعد.'}<br><button class="btn p" id="emptyUp">رفع صور إلى ${esc(keyName(k))}</button></div>`;
   $('#emptyUp')?.addEventListener('click',()=>openUpload(k.startsWith('f:')?k.slice(2):''));
   $('#grid').querySelectorAll('.card').forEach(c=>c.onclick=()=>openView(c.dataset.id));
@@ -282,7 +290,7 @@ async function fillThumb(id){
 
 /* ---------- النوافذ ---------- */
 const modal=(html,wide)=>{$('#mbox').className='mbox'+(wide?' wide':'');$('#mbox').innerHTML=html;$('#modal').classList.remove('hidden');$('#mbox').querySelector('input,select,button')?.focus()};
-const close=()=>{$('#modal').classList.add('hidden');$('#mbox').innerHTML=''};
+const close=()=>{$('#modal').classList.add('hidden');$('#mbox').innerHTML='';if(EMBED)tell({type:'naim-lib:close'})};
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classList.contains('hidden'))close()});
 function ask(text,yes,label='نعم',danger){modal(`<h3>تأكيد</h3><p style="white-space:pre-line">${esc(text)}</p><div class="row"><button class="btn ${danger?'d':'p'}" id="aYes">${esc(label)}</button><button class="btn" id="aNo">رجوع</button></div>`);$('#aNo').onclick=close;$('#aYes').onclick=async()=>{$('#aYes').disabled=true;try{await yes();close()}catch(e){toast(msg(e));$('#aYes').disabled=false}}}
@@ -315,6 +323,7 @@ function openUpload(pre){
     <label for="uF">المجلد</label>${folderSelect('uF',pre||(St.cur.startsWith('f:')?St.cur.slice(2):''),1)}
     <div id="uNewW" class="hidden"><label for="uNew">اسم المجلد الجديد</label><input id="uNew" maxlength="60" placeholder="مثال: سفن النعيم"></div>
     <label for="uName">اسم أو وصف للصور (اختياري)</label><input id="uName" maxlength="80" placeholder="يُرقَّم تلقائياً إذا رفعت أكثر من صورة">
+    ${isAdmin()?'<label class="chk"><input type="checkbox" id="uPub" checked> عرض الصور في ألبوم الموقع</label>':'<p class="hint">تظهر صورك في ألبوم الموقع بعد اعتماد المدير العام.</p>'}
     <div class="drop" id="drop"><p style="margin:0 0 10px">اسحب الصور إلى هنا أو</p><label class="btn p" style="display:inline-flex;align-items:center;margin:0">اختر الصور<input id="uFiles" type="file" accept="image/*" multiple class="hidden"></label></div>
     <div class="thumbs" id="uList"></div><div class="prog hidden" id="uProg"><i></i></div><p class="err" id="uErr"></p>
     <div class="row"><button class="btn p" id="uGo" disabled>رفع الصور</button><button class="btn" id="uNo">إلغاء</button></div>`,1);
@@ -329,11 +338,11 @@ function openUpload(pre){
     let folder=sel.value==='__new'?cleanName($('#uNew').value):sel.value;
     if(!folder){$('#uErr').textContent='اختر مجلداً أو اكتب اسم المجلد الجديد.';return}
     if(sel.value==='__new'&&!namedFolders().includes(folder)){try{const id=await B.addFolder({name:folder,at:now(),by:St.me.uid,byName:St.me.name});St.folders.push({id,name:folder})}catch(e){}}
-    const base=cleanName($('#uName').value);$('#uGo').disabled=true;$('#uProg').classList.remove('hidden');let ok=0,bad=0;
+    const base=cleanName($('#uName').value),pub=isAdmin()&&!!$('#uPub')?.checked;$('#uGo').disabled=true;$('#uProg').classList.remove('hidden');let ok=0,bad=0;
     for(let i=0;i<files.length;i++){const x=files[i];
       try{const {data,w,h}=await shrink(x.f,1600,.82,800000),thumb=await makeThumb(data);
-        const doc={data,w,h,thumb,folder,name:base?(files.length>1?`${base} ${i+1}`:base):x.f.name.replace(/\.[^.]+$/,''),page:'',by:St.me.uid,byName:St.me.name,at:now()};
-        const id=await B.add(doc);delete doc.data;St.imgs.push({id,...doc});ok++}
+        const doc={data,w,h,thumb,folder,name:base?(files.length>1?`${base} ${i+1}`:base):x.f.name.replace(/\.[^.]+$/,''),page:FROM,pub,by:St.me.uid,byName:St.me.name,at:now()};
+        const id=await B.add(doc);delete doc.data;St.imgs.push({id,...doc});ok++;tell({type:'naim-lib:uploaded',id,folder,pub})}
       catch(e){bad++;$('#uErr').textContent=msg(e)}
       $('#uProg i').style.width=((i+1)/files.length*100)+'%'}
     files.forEach(x=>URL.revokeObjectURL(x.url));
@@ -349,13 +358,14 @@ async function openView(id){
     <div class="code"><code>${esc(im.id)}</code><button class="btn s" id="vCopy">نسخ رمز الصورة</button></div>
     <p class="hint">رمز الصورة هو ما تستخدمه لوحة التحكم لربط الصورة بالصفحات.</p>
     ${ed?`<label for="vName">اسم الصورة</label><input id="vName" maxlength="80" value="${esc(im.name||'')}">
+    ${isAdmin()?`<label class="chk"><input type="checkbox" id="vPub" ${im.pub!==false&&im.folder?'checked':''}> معروضة في ألبوم الموقع</label>`:''}
     <label for="vF">نقلها إلى مجلد</label>${folderSelect('vF',im.folder||'',0).replace('<select id="vF">','<select id="vF"><option value="">— اختر مجلداً —</option>')}`:''}
     <div class="row">${ed?'<button class="btn p" id="vSave">حفظ</button>':''}<a class="btn" id="vDl" style="display:inline-flex;align-items:center;text-decoration:none">تنزيل</a>${ed?'<button class="btn d" id="vDel">حذف</button>':''}<button class="btn" id="vX">إغلاق</button></div></div></div>`,1);
   $('#vX').onclick=close;
   const full=await B.full(id).catch(()=>'');if(full&&$('#vBig')){$('#vBig').innerHTML=`<img src="${esc(full)}" alt="${esc(im.name||'')}">`;$('#vDl').href=full;$('#vDl').download=(im.name||'صورة')+(full.startsWith('data:image/webp')?'.webp':'.jpg')}
   $('#vDl').onclick=e=>{if(!full){e.preventDefault();toast('الصورة لم تكتمل بعد.')}};
   $('#vCopy').onclick=()=>navigator.clipboard.writeText(im.id).then(()=>toast('نُسخ رمز الصورة.'),()=>toast('تعذر النسخ؛ حدّد الرمز وانسخه يدوياً.'));
-  $('#vSave')?.addEventListener('click',async()=>{const p={},n=cleanName($('#vName').value),f=$('#vF').value;if(n!==(im.name||''))p.name=n;if(f&&f!==im.folder)p.folder=f;
+  $('#vSave')?.addEventListener('click',async()=>{const p={},n=cleanName($('#vName').value),f=$('#vF').value;if(n!==(im.name||''))p.name=n;if(f&&f!==im.folder)p.folder=f;const vp=$('#vPub');if(vp&&vp.checked!==(im.pub!==false&&!!im.folder))p.pub=vp.checked;
     if(!Object.keys(p).length){close();return}try{await B.update(id,p);Object.assign(im,p);B.log(`تعديل صورة «${im.name}»${p.folder?' ونقلها إلى «'+p.folder+'»':''}`);close();draw();toast('حُفظت التعديلات.')}catch(e){toast(msg(e))}});
   $('#vDel')?.addEventListener('click',()=>ask(`حذف الصورة «${im.name||''}» نهائياً؟\nإذا كانت مستخدمة في إحدى الصفحات فستختفي منها أيضاً، ولا يمكن التراجع.`,async()=>{await B.del(id);St.imgs=St.imgs.filter(x=>x!==im);B.log('حذف صورة «'+(im.name||id)+'»');draw();toast('حُذفت الصورة.')},'نعم، احذفها',1));
 }
@@ -364,14 +374,16 @@ async function openView(id){
 async function enter(u){
   const p=await B.profile(u.uid).catch(()=>null);
   if(!p||p.active===false){$('#lErr').textContent='هذا الحساب غير مفعّل في لوحة التحكم.';B.logout?.();return}
-  St.me={uid:u.uid,...p};$('#login').classList.add('hidden');$('#app').classList.remove('hidden');
+  St.me={uid:u.uid,...p};$('#login').classList.add('hidden');if(!EMBED)$('#app').classList.remove('hidden');
   ['#upBtn','#outBtn','#panelLink'].forEach(s=>$(s).classList.remove('hidden'));$('#who').textContent=p.name||'';
   $('#grid').innerHTML='<div class="empty">جارٍ تحميل الصور…</div>';
   const [pg,fs,im]=await Promise.all([B.pages(),B.folders(),B.list()]);St.pages=pg;St.folders=fs;St.imgs=im;
   const h=decodeURIComponent(location.hash.slice(1));if(h&&namedFolders().includes(h))St.cur='f:'+h;
   draw();
+  if(EMBED)openUpload('');
 }
 $('#upBtn').onclick=()=>openUpload('');
+$('#lClose').onclick=()=>tell({type:'naim-lib:close'});
 $('#newFolder').onclick=newFolderBox;
 $('#outBtn').onclick=()=>B.logout();
 $('#q').oninput=e=>{St.q=e.target.value;draw()};

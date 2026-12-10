@@ -231,6 +231,9 @@ const itemAllowed=it=>!scoped()||(!!it&&!!it.g&&albumScope().has(it.g));
 const locked=it=>!isAdmin()&&!!it&&(/^h[12]$/.test(it.tag)||!!it.hd);
 const pageOf=id=>St.pages.find(p=>p.id===id);
 const pageName=id=>pageOf(id)?.name||id;
+const cleanPath=p=>String(p||'').trim().replace(/^\/+(?=https?:)/i,'');
+const pageHref=p=>{const s=cleanPath(p.path);return /^https?:/i.test(s)?s:ORIGIN+(s.startsWith('/')?s:'/'+s)};
+const pageUrl=p=>{try{const u=new URL(pageHref(p));u.searchParams.set('cms',now());return u.href}catch(e){return pageHref(p)}};
 const registry=()=>St.pages.filter(p=>p.path).sort((a,b)=>(a.group||'').localeCompare(b.group||'','ar')||(a.order||0)-(b.order||0));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hidden'),3800)}
 
@@ -305,25 +308,26 @@ V.home=()=>{
 function groupedPages(list,acts){
   if(!list.length)return '<div class="empty">لا توجد صفحات متاحة لك بعد.</div>';
   const g={};list.forEach(p=>(g[p.group||'أخرى']??=[]).push(p));
-  return Object.entries(g).map(([n,arr])=>`<div class="group">${esc(n)}</div><div class="list">${arr.map(p=>`<div class="item"><div class="t"><h4>${esc(p.name)}${p.data&&p.data!=='{}'?' <span class="tag ok">فيها تعديلات</span>':''}</h4><p dir="ltr" style="text-align:right">${esc(ORIGIN+p.path)}</p></div><div class="acts">${acts(p)}<a class="btn s" href="${esc(ORIGIN+p.path)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">فتح</a></div></div>`).join('')}</div>`).join('');
+  return Object.entries(g).map(([n,arr])=>`<div class="group">${esc(n)}</div><div class="list">${arr.map(p=>`<div class="item"><div class="t"><h4>${esc(p.name)}${p.data&&p.data!=='{}'?' <span class="tag ok">فيها تعديلات</span>':''}</h4><p dir="ltr" style="text-align:right">${esc(pageHref(p))}</p></div><div class="acts">${acts(p)}<a class="btn s" href="${esc(pageHref(p))}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">فتح</a></div></div>`).join('')}</div>`).join('');
 }
 
 /* ---------- المحرر المرئي ---------- */
 const Ed={want:null,page:null,docId:null,pub:{},draft:{},items:[],vars:[],sel:null,missing:[],pick:true,req:null,
   dirty(){return this.page&&!same(this.pub,this.draft)},
   reset(){this.page=null;this.docId=null;this.pub={};this.draft={};this.items=[];this.vars=[];this.sel=null;this.req=null},
-  send(m){const f=$('#edFrame');try{f&&f.contentWindow.postMessage(m,ORIGIN)}catch(e){}},
+  send(m){const f=$('#edFrame');try{f&&f.contentWindow.postMessage(m,'*')}catch(e){}},
   push(){this.send({type:'cms:apply',data:this.draft});drawProps()}
 };
 window.addEventListener('message',e=>{
-  if(e.origin!==ORIGIN||!e.data||typeof e.data.type!=='string'||St.tab!=='edit')return;
+  const fr=$('#edFrame');if(!fr||e.source!==fr.contentWindow||!e.data||typeof e.data.type!=='string'||St.tab!=='edit')return;
   const d=e.data;
-  if(d.type==='cms:index'){Ed.items=d.items||[];Ed.vars=d.vars||[];$('#edLoad')?.classList.add('hidden');
+  if(d.type==='cms:index'){Ed.items=d.items||[];Ed.vars=d.vars||[];$('#edLoad')?.classList.add('hidden');clearTimeout(Ed.timer);
     if(d.site&&d.site!==Ed.docId){
-      const reg=pageOf(d.site)?.path?d.site:(registry().find(p=>d.site.startsWith(p.id+'-'))||{}).id;
+      let reg=pageOf(d.site)?.path?d.site:(registry().find(p=>d.site.startsWith(p.id+'-'))||{}).id;
+      if(Ed.expect){reg=Ed.expect;Ed.expect=null}
       if(Ed.docId&&reg!==Ed.page)Ed.req=null;
       Ed.docId=d.site;Ed.page=reg||null;Ed.sel=null;if(reg&&$('#edSel'))$('#edSel').value=reg;loadPub()}
-    else Ed.push()}
+    else{Ed.expect=null;Ed.push()}}
   else if(d.type==='cms:pick'){Ed.sel=d.key;drawProps();if(innerWidth<1000)$('#props')?.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(d.type==='cms:applied'){Ed.missing=d.missing||[];drawWarn()}
 });
@@ -352,8 +356,10 @@ function openPage(id,keep){
   Ed.page=id;$('#edSel').value=id;
   $('#edReq').innerHTML=Ed.req?`<div class="note w">تعاين طلب ${esc(Ed.req.byName)}: «${esc(Ed.req.summary)}». ${isAdmin()?'إن كان مناسباً اضغط «نشر التعديلات» فيُعتمد الطلب.':''} <button class="btn s" id="edReqX">إلغاء المعاينة</button></div>`:'';
   $('#edReqX')?.addEventListener('click',()=>{Ed.req=null;openPage(id)});
-  $('#edLoad').classList.remove('hidden');
-  const f=$('#edFrame');f.src=ORIGIN+p.path+(p.path.includes('?')?'&':'?')+'cms='+now();
+  const L=$('#edLoad');L.textContent='جارٍ فتح الصفحة…';L.classList.remove('hidden');
+  Ed.expect=id;clearTimeout(Ed.timer);
+  Ed.timer=setTimeout(()=>{if(!Ed.docId&&Ed.page===id)L.innerHTML=`<div style="max-width:460px;padding:20px;text-align:center"><b>لم تتصل هذه الصفحة باللوحة.</b><br>تأكد أن رابط الصفحة صحيح ويفتح، وأن ملفها يحتوي سطر الربط (من «الصفحات المربوطة» ← «كود الربط»).<br><span dir="ltr" style="font-size:13px">${esc(pageHref(p))}</span></div>`},15000);
+  const f=$('#edFrame');f.src=pageUrl(p);
   drawProps();
 }
 const curItem=()=>Ed.items.find(i=>i.k===Ed.sel);
@@ -509,8 +515,8 @@ V.pages=()=>{
   $('#view').innerHTML=`<div class="note">لربط صفحة جديدة باللوحة: ضع في ملفها قبل &lt;/body&gt; السطر الظاهر عند الضغط على «كود الربط»، ثم أضفها هنا بالرمز نفسه.</div>
   <div class="bar"><button class="btn p" id="addP">+ إضافة صفحة</button></div>
   ${groupedPages(registry(),p=>`<button class="btn s" data-code="${esc(p.id)}">كود الربط</button><button class="btn s" data-ep="${esc(p.id)}">تعديل</button><button class="btn s d" data-dp="${esc(p.id)}">إزالة</button>`)}`;
-  const f=[{k:'id',l:'رمز الصفحة (بالإنجليزية بلا مسافات)',req:1,dir:'ltr'},{k:'name',l:'اسم الصفحة',req:1},{k:'path',l:'مسار الصفحة',req:1,dir:'ltr',h:'مثال: /naim-apple-sample/index.html'},{k:'group',l:'المجموعة',req:1}];
-  $('#addP').onclick=()=>form('إضافة صفحة',f,{},async d=>{const id=d.id.replace(/[^\w-]/g,'');if(pageOf(id)?.path)throw{message:'هذا الرمز مستخدم.'};await API.patch('pages',id,{name:d.name,path:d.path.startsWith('/')?d.path:'/'+d.path,group:d.group,order:999});await log('صفحات','إضافة '+d.name);await refresh()},'إضافة');
+  const f=[{k:'id',l:'رمز الصفحة (بالإنجليزية بلا مسافات)',req:1,dir:'ltr'},{k:'name',l:'اسم الصفحة',req:1},{k:'path',l:'رابط الصفحة',req:1,dir:'ltr',h:'الصق رابط الصفحة كاملاً، مثل: https://ammar2525.github.io/naim-apple-sample/index.html'},{k:'group',l:'المجموعة',req:1}];
+  $('#addP').onclick=()=>form('إضافة صفحة',f,{},async d=>{const id=d.id.replace(/[^\w-]/g,'');if(pageOf(id)?.path)throw{message:'هذا الرمز مستخدم.'};await API.patch('pages',id,{name:d.name,path:/^https?:/i.test(cleanPath(d.path))?cleanPath(d.path):(d.path.startsWith('/')?d.path:'/'+d.path),group:d.group,order:999});await log('صفحات','إضافة '+d.name);await refresh()},'إضافة');
   $('#view').querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>{const id=b.dataset.code;$('#mbox').innerHTML=`<h3>كود ربط «${esc(pageName(id))}»</h3><p class="hint">ضعه قبل &lt;/body&gt; في ملف الصفحة:</p><code class="snip">&lt;script src="https://ammar2525.github.io/naim-panel/naim-cms.js" data-site="${esc(id)}"&gt;&lt;/script&gt;</code><div class="mact"><button class="btn" id="mCancel">إغلاق</button></div>`;$('#modal').classList.remove('hidden');$('#mCancel').onclick=close});
   $('#view').querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{const p=pageOf(b.dataset.ep);form('تعديل الصفحة',f.slice(1),p,async d=>{await API.patch('pages',p.id,d);await refresh()})});
   $('#view').querySelectorAll('[data-dp]').forEach(b=>b.onclick=()=>{const p=pageOf(b.dataset.dp);confirmBox(`إزالة «${p.name}» من اللوحة مع تعديلاتها المنشورة؟ تعود الصفحة إلى نصوصها الأصلية، والصفحة نفسها على GitHub لا تُحذف.`,async()=>{await API.del('pages',p.id);await log('صفحات','إزالة '+p.name);await refresh()},'نعم، أزلها')});

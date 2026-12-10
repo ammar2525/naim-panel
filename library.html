@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>مكتبة صور مواقع النعيم</title>
+<meta name="claude:search" content="مكتبة صور تحفظ الصور المرفوعة من مواقع النعيم في مجلدات بأسماء يختارها المستخدم. يرفع المستخدم صوراً ويختار مجلدها أو ينشئ مجلداً جديداً، ويتصفح الصور ويبحث فيها وينقلها بين المجلدات. تشبه مدير ملفات أو ألبوم صور بشريط مجلدات جانبي وشبكة صور مصغرة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ وعملي، مثل خزانة أرشيف مرتبة
+   IDEA: خزانة ملفات المركز — لكل مجلد لسان ملوّن باسمه، والصور بطاقات داخله
+   PICTURE: شبكة الصور نفسها مع رفّ المجلدات بجانبها
+   COLOUR and TYPE: ألوان لوحة التحكم: أخضر بحري #0f4c4a، رملي #f6f1e7، مرجاني #d9653b؛ IBM Plex Sans Arabic
+   LAYOUT: رأس، رف مجلدات جانبي، شبكة صور؛ على الهاتف يصير الرف شريطاً أفقياً فوق الشبكة */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#0d1615);--card:light-dark(#fffdf8,#15211f);--ink:light-dark(#1d2423,#e9efed);--mute:light-dark(#5d6866,#9fb0ad);--line:light-dark(#e3dccd,#26332f);--sea:light-dark(#0f4c4a,#5fb3a8);--seaInk:light-dark(#fff,#0d1615);--warn:#d9653b;--soft:light-dark(#e8f1ef,#1b2c29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.25;margin:0;text-wrap:balance}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:500;white-space:nowrap}
+.btn.p{background:var(--sea);border-color:var(--sea);color:var(--seaInk)}
+.btn.d{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input,select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+label{display:block;font-weight:500;margin:14px 0 6px}
+.hint{color:var(--mute);font-size:14px}
+.hidden{display:none!important}
+.err{color:var(--warn);font-size:14px;min-height:1em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(3vw,16px);background:var(--sea);color:var(--seaInk)}
+.top h1{font-size:22px;flex:1 1 220px}
+.top .who{font-size:14px;opacity:.85}
+.top .btn{background:transparent;color:inherit;border-color:color-mix(in srgb,var(--seaInk) 40%,transparent)}
+.top .btn.p{background:var(--seaInk);color:var(--sea)}
+.demo{background:var(--warn);color:#fff;font-size:14px;padding:6px max(3vw,16px)}
+</style>
+<div id="demoBar" class="demo hidden">معاينة تجريبية: الصور هنا نماذج للعرض فقط، ولا يُحفظ شيء. بعد النشر تعمل الصفحة على حسابات لوحة التحكم نفسها.</div>
+<header class="top">
+  <h1>مكتبة صور مواقع النعيم</h1>
+  <span class="who" id="who"></span>
+  <button class="btn p hidden" id="upBtn">رفع صور</button>
+  <a class="btn hidden" id="panelLink" href="https://ammar2525.github.io/naim-panel/" style="display:inline-flex;align-items:center;text-decoration:none">لوحة التحكم</a>
+  <button class="btn hidden" id="outBtn">خروج</button>
+</header>
+
+<style>
+.login{max-width:420px;margin:8vh auto;padding:28px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.login h2{font-size:24px;margin-bottom:6px}
+.login .btn{width:100%;margin-top:18px}
+</style>
+<form class="login hidden" id="login">
+  <h2>الدخول إلى مكتبة الصور</h2>
+  <p class="hint">بالبريد وكلمة المرور نفسيهما المستخدمين في لوحة تحكم مواقع النعيم.</p>
+  <label for="lEmail">البريد الإلكتروني</label><input id="lEmail" type="email" dir="ltr" required autocomplete="username">
+  <label for="lPass">كلمة المرور</label><input id="lPass" type="password" dir="ltr" required autocomplete="current-password">
+  <button class="btn p" type="submit">دخول</button>
+  <p class="err" id="lErr"></p>
+</form>
+
+<style>
+.app{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:calc(100vh - 72px)}
+.shelf{border-inline-start:0;border-inline-end:1px solid var(--line);padding:18px 14px;background:color-mix(in srgb,var(--card) 60%,var(--bg))}
+.shelf h2{font-size:15px;color:var(--mute);font-weight:500;margin:6px 6px 10px}
+.fl{display:flex;flex-direction:column;gap:6px}
+.fo{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border:1px solid transparent;border-radius:10px;background:none;text-align:start}
+.fo:hover{background:var(--soft)}
+.fo[aria-current=true]{background:var(--card);border-color:var(--line);box-shadow:0 1px 0 var(--line)}
+.fo svg{flex:none;width:30px;height:24px}
+.fo b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fo span{font-size:13px;color:var(--mute)}
+.sep{height:1px;background:var(--line);margin:10px 6px}
+.newF{margin-top:12px;width:100%}
+.main{padding:20px max(3vw,16px) 48px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.bar h2{font-size:28px;flex:1 1 220px}
+.bar input{flex:0 1 240px}.bar select{flex:0 1 170px}
+.sub{color:var(--mute);font-size:14px;margin:-8px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.card{position:relative;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;text-align:start}
+.card .ph{aspect-ratio:4/3;background:var(--soft);display:grid;place-items:center;color:var(--mute);font-size:13px}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .cap{padding:8px 10px 10px;font-size:14px}
+.card .cap b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .cap small{color:var(--mute);font-size:13px}
+.card:hover{border-color:var(--sea)}
+.empty{grid-column:1/-1;padding:48px 20px;text-align:center;border:2px dashed var(--line);border-radius:14px;color:var(--mute)}
+.empty .btn{margin-top:12px}
+@media(max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .shelf{border:0;border-bottom:1px solid var(--line);padding:10px 12px}
+  .shelf h2,.sep{display:none}
+  .fl{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+  .fo{flex:none;width:auto;max-width:220px;scroll-snap-align:start;border-color:var(--line)}
+  .newF{margin-top:8px}
+  .bar h2{font-size:22px}.bar input,.bar select{flex:1 1 140px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+}
+</style>
+<div class="app hidden" id="app">
+  <aside class="shelf">
+    <h2>المجلدات</h2>
+    <nav class="fl" id="folders" aria-label="المجلدات"></nav>
+    <button class="btn newF" id="newFolder">+ مجلد جديد</button>
+  </aside>
+  <main class="main">
+    <div class="bar">
+      <h2 id="fTitle">كل الصور</h2>
+      <input id="q" type="search" placeholder="ابحث باسم الصورة أو من رفعها">
+      <select id="sort" aria-label="الترتيب"><option value="new">الأحدث أولاً</option><option value="old">الأقدم أولاً</option><option value="name">حسب الاسم</option></select>
+    </div>
+    <p class="sub" id="fSub"></p>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;z-index:20;background:rgba(10,20,19,.55);display:grid;place-items:center;padding:16px}
+.mbox{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border-radius:16px;padding:22px}
+.mbox.wide{width:min(980px,100%)}
+.mbox h3{font-size:22px;margin-bottom:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.drop{margin-top:14px;border:2px dashed var(--sea);border-radius:14px;padding:26px 16px;text-align:center;background:var(--soft)}
+.drop.on{background:color-mix(in srgb,var(--sea) 18%,var(--card))}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:12px}
+.thumbs div{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--soft)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.thumbs button{position:absolute;top:4px;inset-inline-start:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1}
+.prog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:14px}
+.prog i{display:block;height:100%;width:0;background:var(--sea);transition:width .3s}
+.view{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+.view .big{background:#000;border-radius:12px;display:grid;place-items:center;min-height:300px;overflow:hidden}
+.view .big img{max-width:100%;max-height:70vh;display:block}
+.meta{font-size:14px;color:var(--mute);margin:10px 0 0;padding:0;list-style:none}
+.meta li{padding:4px 0;border-bottom:1px solid var(--line)}
+.code{display:flex;gap:6px;align-items:center;margin-top:10px}
+.code code{flex:1;font-size:13px;padding:8px;background:var(--soft);border-radius:8px;overflow-wrap:anywhere}
+@media(max-width:700px){.view{grid-template-columns:minmax(0,1fr)}}
+.toast{position:fixed;bottom:18px;inset-inline:0;margin:auto;width:fit-content;max-width:calc(100% - 32px);z-index:30;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:15px}
+</style>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+{
+const PROJECT='naim-panel';
+const CFG={apiKey:"AIzaSyCApBKr89ycWYYsZ9j1c8UIb9cd-FLfo2s",authDomain:"naim-panel.firebaseapp.com",projectId:"naim-panel",storageBucket:"naim-panel.firebasestorage.app",messagingSenderId:"106036533726",appId:"1:106036533726:web:95d7837380b950ae94e54f"};
+const LIVE=location.hostname==='ammar2525.github.io'&&!new URLSearchParams(location.search).has('demo');
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>Date.now();
+const fmt=t=>t?new Date(t).toLocaleString('ar-BH',{dateStyle:'medium',timeStyle:'short'}):'';
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hidden'),3800)}
+const ERR={'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة.','auth/invalid-login-credentials':'البريد أو كلمة المرور غير صحيحة.','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.','auth/invalid-email':'صيغة البريد غير صحيحة.','permission-denied':'لا تملك صلاحية لهذا الإجراء، أو أن قواعد قاعدة البيانات لا تسمح به بعد.'};
+const msg=e=>ERR[e?.code]||e?.message||'حدث خطأ غير متوقع.';
+
+/* الحالة: الصور (بياناتها الوصفية والمصغرة فقط) والمجلدات */
+const St={me:null,imgs:[],folders:[],pages:{},cur:'*',q:'',sort:'new'};
+const isAdmin=()=>St.me?.role==='admin';
+const canEdit=im=>isAdmin()||im.by===St.me?.uid;
+const keyOf=im=>im.folder?'f:'+im.folder:im.page?'p:'+im.page:'none';
+const keyName=k=>k==='*'?'كل الصور':k==='none'?'بدون مجلد':k.startsWith('p:')?'صور صفحة: '+(St.pages[k.slice(2)]||k.slice(2)):k.slice(2);
+
+/* ---------- ضغط الصور (كما في لوحة التحكم) ومصغرة سريعة للعرض ---------- */
+async function shrink(src,max,q,limit){
+  const bmp=await createImageBitmap(src);
+  for(let i=0;i<7;i++){const sc=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+    let out=c.toDataURL('image/webp',q);if(!out.startsWith('data:image/webp'))out=c.toDataURL('image/jpeg',q);
+    if(out.length<limit)return {data:out,w:c.width,h:c.height};max=Math.round(max*.8);q=Math.max(.5,q-.07)}
+  throw{message:'الصورة كبيرة جداً حتى بعد الضغط. جرّب صورة أصغر.'}}
+const toBlob=d=>fetch(d).then(r=>r.blob());
+async function makeThumb(data){return (await shrink(await toBlob(data),360,.72,60000)).data}
+
+/* ---------- الاتصال بقاعدة البيانات (Firebase) أو بيانات المعاينة ---------- */
+let B;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no({message:'تعذر تحميل مكتبة Firebase. تحقق من الاتصال.'});document.head.appendChild(s)})}
+async function liveBackend(){
+  const V='https://www.gstatic.com/firebasejs/10.12.2/';
+  await loadScript(V+'firebase-app-compat.js');await loadScript(V+'firebase-auth-compat.js');await loadScript(V+'firebase-firestore-compat.js');
+  firebase.initializeApp(CFG);const auth=firebase.auth(),db=firebase.firestore();
+  const val=f=>f==null?undefined:'stringValue' in f?f.stringValue:'integerValue' in f?+f.integerValue:'doubleValue' in f?+f.doubleValue:undefined;
+  return {
+    auth,
+    login:(e,p)=>auth.signInWithEmailAndPassword(e,p),
+    logout:()=>auth.signOut(),
+    profile:async uid=>{const d=await db.collection('users').doc(uid).get();return d.exists?{uid,...d.data()}:null},
+    pages:async()=>{try{const s=await db.collection('pages').get();const o={};s.docs.forEach(d=>{if(d.data().name)o[d.id]=d.data().name});return o}catch(e){return {}}},
+    /* قراءة الحقول الخفيفة فقط، دون الصورة الكاملة، لتسريع فتح المكتبة */
+    list:async()=>{
+      const tok=await auth.currentUser.getIdToken();
+      const r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`,{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},
+        body:JSON.stringify({structuredQuery:{from:[{collectionId:'images'}],select:{fields:['folder','page','name','at','w','h','by','byName','thumb'].map(f=>({fieldPath:f}))}}})});
+      if(!r.ok)throw{code:r.status===403?'permission-denied':'',message:'تعذرت قراءة الصور ('+r.status+').'};
+      return (await r.json()).filter(x=>x.document).map(x=>{const F=x.document.fields||{},o={id:x.document.name.split('/').pop()};
+        ['folder','page','name','at','w','h','by','byName','thumb'].forEach(k=>{const v=val(F[k]);if(v!==undefined)o[k]=v});return o})},
+    full:async id=>{const d=await db.collection('images').doc(id).get();return d.exists?d.data().data:''},
+    add:async doc=>(await db.collection('images').add(doc)).id,
+    update:(id,p)=>db.collection('images').doc(id).set(p,{merge:true}),
+    del:id=>db.collection('images').doc(id).delete(),
+    folders:async()=>{try{return (await db.collection('imgFolders').get()).docs.map(d=>({id:d.id,...d.data()}))}catch(e){return []}},
+    addFolder:async f=>(await db.collection('imgFolders').add(f)).id,
+    updFolder:(id,p)=>db.collection('imgFolders').doc(id).set(p,{merge:true}),
+    delFolder:id=>db.collection('imgFolders').doc(id).delete(),
+    log:(summary)=>db.collection('log').add({at:now(),by:St.me.uid,byName:St.me.name,action:'مكتبة الصور',summary,site:'library'}).catch(()=>{})
+  };
+}
+function demoBackend(){
+  const pal=[['#0f4c4a','#5fb3a8'],['#d9653b','#f2c18d'],['#2b5d8a','#9cc3e6'],['#6b4f2a','#d8b98a'],['#3d6b3a','#a8d08d']];
+  const pic=(i,label)=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d'),[a,b]=pal[i%pal.length];
+    const g=x.createLinearGradient(0,0,0,480);g.addColorStop(0,b);g.addColorStop(1,a);x.fillStyle=g;x.fillRect(0,0,640,480);
+    x.fillStyle='rgba(255,255,255,.25)';x.beginPath();x.arc(480-i*37%200,140,60,0,7);x.fill();
+    x.fillStyle=a;x.beginPath();x.moveTo(0,380);for(let k=0;k<=640;k+=40)x.lineTo(k,360+Math.sin(k/60+i)*22);x.lineTo(640,480);x.lineTo(0,480);x.fill();
+    x.fillStyle='#fff';x.font='bold 40px Tahoma';x.textAlign='center';x.fillText(label,320,250);return c.toDataURL('image/jpeg',.8)};
+  const data={},imgs=[],F=[{id:'d1',name:'السفن والقلافة',at:1},{id:'d2',name:'مجالس النعيم',at:2},{id:'d3',name:'فعاليات المركز',at:3}];
+  const seed=[['السفن والقلافة','سفينة 1'],['السفن والقلافة','سفينة 2'],['السفن والقلافة','أدوات القلاف'],['مجالس النعيم','مجلس 1'],['فعاليات المركز','فعالية 1'],['فعاليات المركز','فعالية 2'],['','صورة من الصفحة','qalafa'],['','صورة من الصفحة','ch6']];
+  seed.forEach(([f,n,p],i)=>{const id='s'+i,d=pic(i,n);data[id]=d;imgs.push({id,folder:f||undefined,page:p||'',name:n,at:now()-i*86400000,w:640,h:480,by:'demo',byName:'عمار النشابة',thumb:d})});
+  return {demo:true,
+    profile:async()=>({uid:'demo',name:'عمار النشابة',role:'admin',active:true}),
+    pages:async()=>({qalafa:'القلافة · صناعة السفن',ch6:'الباب 6 · العوائل'}),
+    list:async()=>imgs.map(o=>({...o})),full:async id=>data[id]||'',
+    add:async doc=>{const id='n'+now().toString(36)+Math.random().toString(36).slice(2,5);data[id]=doc.data;imgs.push({id,...doc,data:undefined});return id},
+    update:async(id,p)=>{Object.assign(imgs.find(x=>x.id===id)||{},p)},
+    del:async id=>{const i=imgs.findIndex(x=>x.id===id);if(i>=0)imgs.splice(i,1)},
+    folders:async()=>F.map(o=>({...o})),addFolder:async f=>{const id='f'+now();F.push({id,...f});return id},
+    updFolder:async(id,p)=>{Object.assign(F.find(x=>x.id===id)||{},p)},delFolder:async id=>{const i=F.findIndex(x=>x.id===id);if(i>=0)F.splice(i,1)},
+    log:()=>{},logout:()=>toast('هذه معاينة؛ الخروج يعمل بعد النشر.')};
+}
+
+/* ---------- رسم المجلدات والصور ---------- */
+const COLORS=['#0f4c4a','#d9653b','#2b5d8a','#8a6a2b','#3d6b3a','#7a3f6b'];
+const tint=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
+const icon=(k)=>{const c=k==='*'?'var(--sea)':k==='none'?'var(--mute)':k.startsWith('p:')?'#8c9b98':tint(k);return `<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M1 4a2 2 0 0 1 2-2h8l3 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="${c}"/><path d="M1 9h28v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="${c}" opacity=".75"/><path d="M1 9h28" stroke="#fff" stroke-opacity=".5"/></svg>`};
+function folderKeys(){
+  const n={},named=new Set(St.folders.map(f=>f.name));
+  St.imgs.forEach(im=>{const k=keyOf(im);n[k]=(n[k]||0)+1;if(im.folder)named.add(im.folder)});
+  const A=[...named].sort((a,b)=>a.localeCompare(b,'ar')).map(x=>'f:'+x);
+  const P=Object.keys(n).filter(k=>k.startsWith('p:')).sort((a,b)=>keyName(a).localeCompare(keyName(b),'ar'));
+  return {n,A,P,none:n.none?['none']:[]};
+}
+function drawFolders(){
+  const {n,A,P,none}=folderKeys();
+  const btn=k=>`<button class="fo" data-k="${esc(k)}" aria-current="${St.cur===k}">${icon(k)}<b>${esc(keyName(k))}</b><span>${n[k]||0}</span></button>`;
+  $('#folders').innerHTML=btn('*').replace(`<span>0</span>`,`<span>${St.imgs.length}</span>`)+A.map(btn).join('')+(P.length+none.length?'<div class="sep"></div>':'')+P.map(btn).join('')+none.map(btn).join('');
+  $('#folders').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{St.cur=b.dataset.k;draw()});
+}
+function shown(){
+  const q=St.q.trim();let L=St.imgs.filter(im=>(St.cur==='*'||keyOf(im)===St.cur)&&(!q||(im.name||'').includes(q)||(im.byName||'').includes(q)||(im.folder||'').includes(q)));
+  return L.sort(St.sort==='name'?(a,b)=>(a.name||'').localeCompare(b.name||'','ar'):St.sort==='old'?(a,b)=>(a.at||0)-(b.at||0):(a,b)=>(b.at||0)-(a.at||0));
+}
+let io;
+function draw(){
+  drawFolders();const L=shown(),k=St.cur;
+  $('#fTitle').textContent=keyName(k);
+  const fd=k.startsWith('f:')&&St.folders.find(f=>f.name===k.slice(2));
+  $('#fSub').innerHTML=`${L.length} صورة${k.startsWith('p:')?' · صور رُفعت من لوحة التحكم لهذه الصفحة قبل نظام المجلدات':''}${fd&&isAdmin()?` · <button class="btn s" id="renF">إعادة تسمية المجلد</button>${L.length?'':' <button class="btn s d" id="delF">حذف المجلد الفارغ</button>'}`:''}`;
+  $('#renF')?.addEventListener('click',()=>renameFolder(fd));$('#delF')?.addEventListener('click',()=>delFolder(fd));
+  $('#grid').innerHTML=L.length?L.map(im=>`<button class="card" data-id="${esc(im.id)}"><div class="ph">${im.thumb?`<img src="${esc(im.thumb)}" alt="${esc(im.name||'')}" loading="lazy">`:'جارٍ التحميل…'}</div><div class="cap"><b>${esc(im.name||'بلا اسم')}</b><small>${esc(fmt(im.at))}</small></div></button>`).join('')
+    :`<div class="empty">${St.q?'لا توجد صور تطابق البحث.':'لا توجد صور في هذا المجلد بعد.'}<br><button class="btn p" id="emptyUp">رفع صور إلى ${esc(keyName(k))}</button></div>`;
+  $('#emptyUp')?.addEventListener('click',()=>openUpload(k.startsWith('f:')?k.slice(2):''));
+  $('#grid').querySelectorAll('.card').forEach(c=>c.onclick=()=>openView(c.dataset.id));
+  /* الصور القديمة بلا مصغرة: نصنع مصغرتها عند ظهورها */
+  io?.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);fillThumb(e.target.dataset.id)}),{rootMargin:'300px'});
+  $('#grid').querySelectorAll('.card').forEach(c=>{if(!St.imgs.find(x=>x.id===c.dataset.id)?.thumb)io.observe(c)});
+}
+async function fillThumb(id){
+  const im=St.imgs.find(x=>x.id===id);if(!im)return;
+  try{const d=await B.full(id);if(!d)return;im.thumb=await makeThumb(d);
+    const ph=document.querySelector(`.card[data-id="${CSS.escape(id)}"] .ph`);if(ph)ph.innerHTML=`<img src="${esc(im.thumb)}" alt="${esc(im.name||'')}">`;
+    if(canEdit(im))B.update(id,{thumb:im.thumb}).catch(()=>{})}catch(e){}
+}
+
+/* ---------- النوافذ ---------- */
+const modal=(html,wide)=>{$('#mbox').className='mbox'+(wide?' wide':'');$('#mbox').innerHTML=html;$('#modal').classList.remove('hidden');$('#mbox').querySelector('input,select,button')?.focus()};
+const close=()=>{$('#modal').classList.add('hidden');$('#mbox').innerHTML=''};
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classList.contains('hidden'))close()});
+function ask(text,yes,label='نعم',danger){modal(`<h3>تأكيد</h3><p style="white-space:pre-line">${esc(text)}</p><div class="row"><button class="btn ${danger?'d':'p'}" id="aYes">${esc(label)}</button><button class="btn" id="aNo">رجوع</button></div>`);$('#aNo').onclick=close;$('#aYes').onclick=async()=>{$('#aYes').disabled=true;try{await yes();close()}catch(e){toast(msg(e));$('#aYes').disabled=false}}}
+const namedFolders=()=>folderKeys().A.map(k=>k.slice(2));
+const folderSelect=(id,cur,withNew)=>`<select id="${id}">${namedFolders().map(f=>`<option ${f===cur?'selected':''}>${esc(f)}</option>`).join('')}${withNew?`<option value="__new" ${namedFolders().length?'':'selected'}>+ مجلد جديد…</option>`:''}</select>`;
+function cleanName(s){return String(s||'').replace(/[\/\\]/g,'-').replace(/\s+/g,' ').trim().slice(0,60)}
+
+function newFolderBox(){
+  modal(`<h3>مجلد جديد</h3><p class="hint">اكتب اسماً واضحاً، مثل: سفن النعيم، مجالس رمضان، فعاليات المركز 2026.</p><label for="nf">اسم المجلد</label><input id="nf" maxlength="60"><p class="err" id="nfErr"></p><div class="row"><button class="btn p" id="nfOk">إنشاء المجلد</button><button class="btn" id="nfNo">رجوع</button></div>`);
+  $('#nfNo').onclick=close;
+  $('#nfOk').onclick=async()=>{const n=cleanName($('#nf').value);if(!n){$('#nfErr').textContent='اكتب اسم المجلد.';return}
+    if(namedFolders().includes(n)){$('#nfErr').textContent='يوجد مجلد بهذا الاسم.';return}
+    try{const id=await B.addFolder({name:n,at:now(),by:St.me.uid,byName:St.me.name});St.folders.push({id,name:n});B.log('إنشاء مجلد «'+n+'»')}
+    catch(e){toast('لم يُحفظ المجلد في قاعدة البيانات، وسيظهر بعد رفع أول صورة فيه.')}
+    St.cur='f:'+n;close();draw();toast('أُنشئ المجلد «'+n+'».')};
+}
+function renameFolder(fd){
+  modal(`<h3>إعادة تسمية المجلد</h3><label for="rf">الاسم الجديد</label><input id="rf" maxlength="60" value="${esc(fd.name)}"><p class="err" id="rfErr"></p><div class="row"><button class="btn p" id="rfOk">حفظ الاسم</button><button class="btn" id="rfNo">رجوع</button></div>`);
+  $('#rfNo').onclick=close;
+  $('#rfOk').onclick=async()=>{const n=cleanName($('#rf').value);if(!n||n===fd.name){close();return}if(namedFolders().includes(n)){$('#rfErr').textContent='يوجد مجلد بهذا الاسم.';return}
+    $('#rfOk').disabled=true;try{const L=St.imgs.filter(i=>i.folder===fd.name);for(const im of L){await B.update(im.id,{folder:n});im.folder=n}
+      await B.updFolder(fd.id,{name:n});B.log(`إعادة تسمية مجلد «${fd.name}» إلى «${n}»`);fd.name=n;St.cur='f:'+n;close();draw();toast('حُفظ الاسم الجديد.')}catch(e){$('#rfErr').textContent=msg(e);$('#rfOk').disabled=false}};
+}
+function delFolder(fd){ask(`حذف المجلد الفارغ «${fd.name}»؟`,async()=>{await B.delFolder(fd.id);St.folders=St.folders.filter(f=>f!==fd);B.log('حذف مجلد «'+fd.name+'»');St.cur='*';draw()},'نعم، احذفه',1)}
+
+/* رفع الصور: اختيار المجلد إلزامي، ويمكن إنشاء مجلد جديد من النافذة نفسها */
+function openUpload(pre){
+  let files=[];
+  modal(`<h3>رفع صور</h3><p class="hint">اختر المجلد أولاً، ثم أضف الصور. تُضغط كل صورة قبل حفظها لتبقى ضمن الخطة المجانية.</p>
+    <label for="uF">المجلد</label>${folderSelect('uF',pre||(St.cur.startsWith('f:')?St.cur.slice(2):''),1)}
+    <div id="uNewW" class="hidden"><label for="uNew">اسم المجلد الجديد</label><input id="uNew" maxlength="60" placeholder="مثال: سفن النعيم"></div>
+    <label for="uName">اسم أو وصف للصور (اختياري)</label><input id="uName" maxlength="80" placeholder="يُرقَّم تلقائياً إذا رفعت أكثر من صورة">
+    <div class="drop" id="drop"><p style="margin:0 0 10px">اسحب الصور إلى هنا أو</p><label class="btn p" style="display:inline-flex;align-items:center;margin:0">اختر الصور<input id="uFiles" type="file" accept="image/*" multiple class="hidden"></label></div>
+    <div class="thumbs" id="uList"></div><div class="prog hidden" id="uProg"><i></i></div><p class="err" id="uErr"></p>
+    <div class="row"><button class="btn p" id="uGo" disabled>رفع الصور</button><button class="btn" id="uNo">إلغاء</button></div>`,1);
+  const sel=$('#uF'),syncNew=()=>$('#uNewW').classList.toggle('hidden',sel.value!=='__new');sel.onchange=syncNew;syncNew();
+  const list=()=>{$('#uList').innerHTML=files.map((f,i)=>`<div><img src="${esc(f.url)}" alt=""><button data-x="${i}" aria-label="إزالة">×</button></div>`).join('');$('#uGo').disabled=!files.length;$('#uGo').textContent=files.length?`رفع ${files.length} صورة`:'رفع الصور';
+    $('#uList').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.x,1);list()})};
+  const addF=fl=>{[...fl].filter(f=>/^image\//.test(f.type)).forEach(f=>files.push({f,url:URL.createObjectURL(f)}));list()};
+  $('#uFiles').onchange=e=>addF(e.target.files);
+  const dr=$('#drop');['dragenter','dragover'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.add('on')}));['dragleave','drop'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.remove('on')}));dr.addEventListener('drop',e=>addF(e.dataTransfer.files));
+  $('#uNo').onclick=close;
+  $('#uGo').onclick=async()=>{
+    let folder=sel.value==='__new'?cleanName($('#uNew').value):sel.value;
+    if(!folder){$('#uErr').textContent='اختر مجلداً أو اكتب اسم المجلد الجديد.';return}
+    if(sel.value==='__new'&&!namedFolders().includes(folder)){try{const id=await B.addFolder({name:folder,at:now(),by:St.me.uid,byName:St.me.name});St.folders.push({id,name:folder})}catch(e){}}
+    const base=cleanName($('#uName').value);$('#uGo').disabled=true;$('#uProg').classList.remove('hidden');let ok=0,bad=0;
+    for(let i=0;i<files.length;i++){const x=files[i];
+      try{const {data,w,h}=await shrink(x.f,1600,.82,800000),thumb=await makeThumb(data);
+        const doc={data,w,h,thumb,folder,name:base?(files.length>1?`${base} ${i+1}`:base):x.f.name.replace(/\.[^.]+$/,''),page:'',by:St.me.uid,byName:St.me.name,at:now()};
+        const id=await B.add(doc);delete doc.data;St.imgs.push({id,...doc});ok++}
+      catch(e){bad++;$('#uErr').textContent=msg(e)}
+      $('#uProg i').style.width=((i+1)/files.length*100)+'%'}
+    files.forEach(x=>URL.revokeObjectURL(x.url));
+    if(ok)B.log(`رفع ${ok} صورة إلى «${folder}»`);
+    St.cur='f:'+folder;close();draw();toast(bad?`رُفعت ${ok} صورة، وتعذر رفع ${bad}.`:`رُفعت ${ok} صورة إلى «${folder}».`)};
+}
+
+async function openView(id){
+  const im=St.imgs.find(x=>x.id===id);if(!im)return;const ed=canEdit(im);
+  modal(`<div class="view"><div class="big" id="vBig">${im.thumb?`<img src="${esc(im.thumb)}" alt="">`:''}</div><div>
+    <h3>${esc(im.name||'بلا اسم')}</h3>
+    <ul class="meta"><li>المجلد: ${esc(keyName(keyOf(im)))}</li><li>رفعها: ${esc(im.byName||'غير معروف')}</li><li>التاريخ: ${esc(fmt(im.at)||'غير معروف')}</li>${im.w?`<li>المقاس: ${im.w}×${im.h}</li>`:''}${im.page?`<li>رُفعت من صفحة: ${esc(St.pages[im.page]||im.page)}</li>`:''}</ul>
+    <div class="code"><code>${esc(im.id)}</code><button class="btn s" id="vCopy">نسخ رمز الصورة</button></div>
+    <p class="hint">رمز الصورة هو ما تستخدمه لوحة التحكم لربط الصورة بالصفحات.</p>
+    ${ed?`<label for="vName">اسم الصورة</label><input id="vName" maxlength="80" value="${esc(im.name||'')}">
+    <label for="vF">نقلها إلى مجلد</label>${folderSelect('vF',im.folder||'',0).replace('<select id="vF">','<select id="vF"><option value="">— اختر مجلداً —</option>')}`:''}
+    <div class="row">${ed?'<button class="btn p" id="vSave">حفظ</button>':''}<a class="btn" id="vDl" style="display:inline-flex;align-items:center;text-decoration:none">تنزيل</a>${ed?'<button class="btn d" id="vDel">حذف</button>':''}<button class="btn" id="vX">إغلاق</button></div></div></div>`,1);
+  $('#vX').onclick=close;
+  const full=await B.full(id).catch(()=>'');if(full&&$('#vBig')){$('#vBig').innerHTML=`<img src="${esc(full)}" alt="${esc(im.name||'')}">`;$('#vDl').href=full;$('#vDl').download=(im.name||'صورة')+(full.startsWith('data:image/webp')?'.webp':'.jpg')}
+  $('#vDl').onclick=e=>{if(!full){e.preventDefault();toast('الصورة لم تكتمل بعد.')}};
+  $('#vCopy').onclick=()=>navigator.clipboard.writeText(im.id).then(()=>toast('نُسخ رمز الصورة.'),()=>toast('تعذر النسخ؛ حدّد الرمز وانسخه يدوياً.'));
+  $('#vSave')?.addEventListener('click',async()=>{const p={},n=cleanName($('#vName').value),f=$('#vF').value;if(n!==(im.name||''))p.name=n;if(f&&f!==im.folder)p.folder=f;
+    if(!Object.keys(p).length){close();return}try{await B.update(id,p);Object.assign(im,p);B.log(`تعديل صورة «${im.name}»${p.folder?' ونقلها إلى «'+p.folder+'»':''}`);close();draw();toast('حُفظت التعديلات.')}catch(e){toast(msg(e))}});
+  $('#vDel')?.addEventListener('click',()=>ask(`حذف الصورة «${im.name||''}» نهائياً؟\nإذا كانت مستخدمة في إحدى الصفحات فستختفي منها أيضاً، ولا يمكن التراجع.`,async()=>{await B.del(id);St.imgs=St.imgs.filter(x=>x!==im);B.log('حذف صورة «'+(im.name||id)+'»');draw();toast('حُذفت الصورة.')},'نعم، احذفها',1));
+}
+
+/* ---------- الدخول والتشغيل ---------- */
+async function enter(u){
+  const p=await B.profile(u.uid).catch(()=>null);
+  if(!p||p.active===false){$('#lErr').textContent='هذا الحساب غير مفعّل في لوحة التحكم.';B.logout?.();return}
+  St.me={uid:u.uid,...p};$('#login').classList.add('hidden');$('#app').classList.remove('hidden');
+  ['#upBtn','#outBtn','#panelLink'].forEach(s=>$(s).classList.remove('hidden'));$('#who').textContent=p.name||'';
+  $('#grid').innerHTML='<div class="empty">جارٍ تحميل الصور…</div>';
+  const [pg,fs,im]=await Promise.all([B.pages(),B.folders(),B.list()]);St.pages=pg;St.folders=fs;St.imgs=im;
+  const h=decodeURIComponent(location.hash.slice(1));if(h&&namedFolders().includes(h))St.cur='f:'+h;
+  draw();
+}
+$('#upBtn').onclick=()=>openUpload('');
+$('#newFolder').onclick=newFolderBox;
+$('#outBtn').onclick=()=>B.logout();
+$('#q').oninput=e=>{St.q=e.target.value;draw()};
+$('#sort').onchange=e=>{St.sort=e.target.value;draw()};
+$('#login').onsubmit=async e=>{e.preventDefault();$('#lErr').textContent='';try{await B.login($('#lEmail').value.trim(),$('#lPass').value)}catch(er){$('#lErr').textContent=msg(er)}};
+(async()=>{
+  try{
+    if(LIVE){B=await liveBackend();B.auth.onAuthStateChanged(u=>{if(u)enter(u).catch(er=>toast(msg(er)));else{St.me=null;$('#app').classList.add('hidden');['#upBtn','#outBtn','#panelLink'].forEach(s=>$(s).classList.add('hidden'));$('#who').textContent='';$('#login').classList.remove('hidden')}})}
+    else{B=demoBackend();$('#demoBar').classList.remove('hidden');await enter({uid:'demo'})}
+  }catch(er){$('#login').classList.remove('hidden');$('#lErr').textContent=msg(er)}
+})();
+}
+</script>
+</body>
+</html>

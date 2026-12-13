@@ -279,7 +279,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 /* ---------- التنقل ---------- */
-const TABS=[['home','الرئيسية',()=>true],['edit','تحرير الصفحات',()=>true],['regions','مناطق العوائل',isAdmin],['requests','طلبات الاعتماد',()=>true],['users','المسؤولون',isAdmin],['pages','الصفحات المربوطة',isAdmin],['log','السجل',isAdmin]];
+const TABS=[['home','الرئيسية',()=>true],['edit','تحرير الصفحات',()=>true],['regions','مناطق العوائل',isAdmin],['members','الأفراد والمؤسسات',isAdmin],['requests','طلبات الاعتماد',()=>true],['users','المسؤولون',isAdmin],['pages','الصفحات المربوطة',isAdmin],['log','السجل',isAdmin]];
 const pendingN=()=>St.requests.filter(r=>r.status==='pending'&&(isAdmin()||r.by===St.me.uid)).length;
 function render(){
   $('#nav').innerHTML=TABS.filter(t=>t[2]()).map(([k,l])=>`<button data-tab="${k}" aria-current="${St.tab===k}">${l}${k==='requests'&&pendingN()?`<span class="badge">${pendingN()}</span>`:''}</button>`).join('');
@@ -517,6 +517,87 @@ V.regions=async()=>{
     await API.put('pages','family-regions',{data:JSON.stringify(Rg.draft),updatedAt:now(),updatedBy:St.me.name});
     await log('مناطق العوائل',changed.map(f=>`${f.name} ← ${regName(regOf(f,Rg.draft))}`).slice(0,6).join('؛ '),'ch6');
     Rg.saved=clone(Rg.draft);Rg.updated={at:now(),by:St.me.name};toast('نُشرت المناطق. تظهر في الموقع عند فتحه من جديد.');V.regions()},'نعم، انشر');
+};
+
+/* ---------- الأفراد والمؤسسات ----------
+   أفراد كل عائلة ومؤسساتها تُقرأ أولاً من families.json في موقع النعيم.
+   ما يحفظه المدير هنا يُخزَّن في pages/family-members ويتقدّم على ما في الملف عند عرض صفحة العائلة. */
+const MK=[['شخص','شخصية','#0f4c4a'],['شركة','شركة','#1F5FAD'],['مؤسسة','مؤسسة','#6D4C9F'],['جمعية','جمعية','#3F8F3A'],['صندوق خيري','صندوق خيري','#9C5A16']];
+const MF={'شخص':[['title','الصفة أو اللقب'],['born','الميلاد'],['died','الوفاة'],['job','المهنة'],['place','السكن / الفريج']],'شركة':[['activity','النشاط'],['founded','سنة التأسيس'],['founder','المؤسس / المالك'],['place','الموقع'],['status','الحالة']],'مؤسسة':[['activity','النشاط'],['founded','سنة التأسيس'],['founder','المؤسس / المالك'],['place','الموقع'],['status','الحالة']],'جمعية':[['activity','المجال'],['founded','سنة التأسيس'],['founder','المؤسسون'],['place','المقر'],['status','الحالة']],'صندوق خيري':[['activity','الأهداف'],['founded','سنة التأسيس'],['founder','المؤسسون / المشرفون'],['place','المقر'],['status','الحالة']]};
+const MIC={'شركة':'<svg viewBox="0 0 24 24"><path d="M4 21V5l8-3v19M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20"/></svg>','مؤسسة':'<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M19 21V10M9 21v-6h6v6M2 10l10-6 10 6"/></svg>','جمعية':'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M12 20c0-3.3 1.8-6 4-6s6 2.7 6 6"/></svg>','صندوق خيري':'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'};
+const mKind=m=>MF[m.kind]?m.kind:'شخص';
+const mColor=k=>(MK.find(x=>x[0]===k)||MK[0])[2];
+const Mb={fams:null,file:{},saved:{},draft:{},fam:'',flt:'*'};
+async function loadMembers(){
+  const [r1,r2]=await Promise.all([fetch(ORIGIN+'/naim-apple-sample/ch6.json?t='+now(),{cache:'no-store'}),fetch(ORIGIN+'/naim-apple-sample/families.json?t='+now(),{cache:'no-store'})]);
+  if(!r1.ok||!r2.ok)throw{message:'تعذر قراءة قائمة العوائل من الموقع.'};
+  const D=await r1.json(),F=await r2.json(),FM=new Map();
+  (D.axes||[]).slice(0,2).forEach(a=>(a.entries||[]).forEach(e=>{if(!('region' in e))return;const k=nzF(e.name);if(!FM.has(k))FM.set(k,{key:k,name:e.name})}));
+  Mb.fams=[...FM.values()];
+  Mb.file=Object.fromEntries(Object.entries(F.items||{}).map(([k,v])=>[k,v.members||[]]));
+  const doc=await API.get('pages','family-members').catch(()=>null);
+  Mb.saved=doc&&doc.data?JSON.parse(doc.data):{};Mb.draft=clone(Mb.saved);Mb.updated=doc?{at:doc.updatedAt,by:doc.updatedBy}:null;
+  if(!Mb.fam)Mb.fam=(Mb.fams.find(f=>(Mb.saved[f.key]||Mb.file[f.key]||[]).length)||Mb.fams[0]||{}).key||'';
+}
+const memOf=(k,m)=>(k in m)?m[k]:(Mb.file[k]||[]);
+const memCount=k=>memOf(k,Mb.draft).length;
+function memForm(title,m,onSave){
+  const k=m.kind||'شخص';
+  form(title,[{k:'kind',l:'النوع',t:'select',o:MK.map(x=>[x[0],x[1]])},{k:'name',l:'الاسم',req:1},
+    ...MF[k].map(([fk,fl])=>({k:fk,l:fl})),{k:'bio',l:'نبذة مختصرة (اختيارية)',t:'area'}],
+    {...m,kind:k,bio:((m.a||[]).filter(b=>b.t==='p').map(b=>b.x).join('\n\n'))},
+    async d=>{const imgs=(m.a||[]).filter(b=>b.t!=='p');const paras=String(d.bio||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).map(x=>({t:'p',x}));
+      const out={kind:d.kind,name:d.name};MF[d.kind].forEach(([fk])=>{if(d[fk])out[fk]=d[fk]});out.a=[...paras,...imgs];onSave(out)},'حفظ في القائمة');
+  /* تغيير النوع يعيد رسم الحقول المناسبة له */
+  $('#f_kind').onchange=e=>{const fd=new FormData($('#mf')),cur={...m};fd.forEach((v,kk)=>{cur[kk]=v});cur.kind=e.target.value;memForm(title,cur,onSave)};
+}
+V.members=async()=>{
+  if(!Mb.fams){$('#view').innerHTML='<div class="empty">جارٍ تحميل العوائل…</div>';
+    try{await loadMembers()}catch(e){$('#view').innerHTML=`<div class="empty">${esc(msg(e))}</div>`;return}
+    if(St.tab!=='members')return}
+  const key=Mb.fam,fam=Mb.fams.find(f=>f.key===key)||{key,name:key};
+  const list=memOf(key,Mb.draft);const shown=list.map((m,i)=>[m,i]).filter(([m])=>Mb.flt==='*'||mKind(m)===Mb.flt);
+  const changedFams=Mb.fams.filter(f=>JSON.stringify(memOf(f.key,Mb.draft))!==JSON.stringify(memOf(f.key,Mb.saved)));
+  const fromPanel=key in Mb.saved;
+  $('#view').innerHTML=`<style>
+.mgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 14px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.mc .av{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:700;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);margin-bottom:4px;overflow:hidden}
+.mc .av img{width:100%;height:100%;object-fit:cover}
+.mc .av svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mc .kd{font-size:12px;font-weight:700;padding:2px 12px;border-radius:99px;background:var(--c);color:#fff}
+.mc h4{font-size:17px;margin:2px 0 0}
+.mc p{margin:0;color:var(--mute);font-size:14px}
+.mc .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.mchips{display:flex;gap:8px;flex-wrap:wrap}
+.mchips button{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.mchips button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:var(--seaInk)}
+</style>
+  <div class="note">اختر العائلة، ثم أضف أفرادها وشركاتها ومؤسساتها وجمعياتها وصناديقها الخيرية، أو عدّلها. لا يتغيّر الموقع حتى تضغط «نشر».</div>
+  <div class="bar"><select id="mbF" aria-label="العائلة">${Mb.fams.map(f=>`<option value="${esc(f.key)}" ${f.key===key?'selected':''}>${esc(f.name)}${memCount(f.key)?` (${memCount(f.key)})`:''}</option>`).join('')}</select>
+  <button class="btn p" id="mbAdd">+ إضافة فرد أو مؤسسة</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(ORIGIN+'/naim-apple-sample/family.html?f='+encodeURIComponent(key))}">فتح صفحة العائلة</a></div>
+  <div class="bar mchips" role="group" aria-label="تصفية حسب النوع">${[['*','الكل',list.length],...MK.map(([v,l])=>[v,l,list.filter(m=>mKind(m)===v).length])].map(([v,l,n])=>`<button type="button" data-mk="${esc(v)}" aria-pressed="${Mb.flt===v}">${esc(l)} (${n})</button>`).join('')}</div>
+  <p class="hint" style="margin:0 0 12px">${fromPanel?'قائمة هذه العائلة محفوظة من اللوحة.':'هذه القائمة كما في ملف الموقع، ولم تُعدَّل من اللوحة بعد.'}</p>
+  ${shown.length?`<div class="mgrid2">${shown.map(([m,i])=>{const k=mKind(m),ph=(m.a||[]).find(b=>b.t==='img'&&b.src);const sub=k==='شخص'?m.title:m.activity;const yrs=k==='شخص'?[m.born,m.died].filter(Boolean).join(' – '):(m.founded?'تأسست '+m.founded:'');
+    return `<div class="mc" style="--c:${mColor(k)}"><span class="av">${ph?`<img src="${esc(ph.src)}" alt="">`:(MIC[k]||esc((m.name||'؟').trim().charAt(0)))}</span><span class="kd">${esc(k==='شخص'?'شخصية':k)}</span><h4>${esc(m.name||'بدون اسم')}</h4>${sub?`<p>${esc(sub)}</p>`:''}${yrs?`<p>${esc(yrs)}</p>`:''}
+    <div class="acts"><button class="btn s" data-me="${i}">تعديل</button><button class="btn s" data-mu="${i}" ${i?'':'disabled'} aria-label="تقديم ${esc(m.name)}">↑</button><button class="btn s" data-md="${i}" ${i<list.length-1?'':'disabled'} aria-label="تأخير ${esc(m.name)}">↓</button><button class="btn s d" data-mx="${i}">حذف</button></div></div>`}).join('')}</div>`
+    :`<div class="empty">${list.length?'لا توجد بطاقات من هذا النوع.':'لم يُضف أفراد أو مؤسسات لهذه العائلة بعد.'}</div>`}
+  <div class="panel" style="margin-top:16px;position:sticky;bottom:0"><div class="row"><button class="btn p" id="mbSave" ${changedFams.length?'':'disabled'}>نشر${changedFams.length?` (${changedFams.length} ${changedFams.length===1?'عائلة':'عوائل'})`:''}</button><button class="btn" id="mbUndo" ${changedFams.length?'':'disabled'}>إلغاء ما لم يُنشر</button>
+  <span class="hint">${Mb.updated&&Mb.updated.at?`آخر نشر: ${esc(Mb.updated.by||'')} · ${fmt(Mb.updated.at)}`:'لم يُنشر شيء من هذا القسم بعد.'}</span></div></div>`;
+  const setList=arr=>{Mb.draft[key]=arr;V.members()};
+  const cur=()=>clone(memOf(key,Mb.draft));
+  $('#mbF').onchange=e=>{Mb.fam=e.target.value;Mb.flt='*';V.members()};
+  $('#view').querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{Mb.flt=b.dataset.mk;V.members()});
+  $('#mbAdd').onclick=()=>memForm('إضافة إلى '+fam.name,{kind:Mb.flt!=='*'?Mb.flt:'شخص'},o=>{const a=cur();a.push(o);setList(a)});
+  $('#view').querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{const i=+b.dataset.me,a=cur();memForm('تعديل: '+(a[i].name||''),a[i],o=>{a[i]=o;setList(a)})});
+  $('#view').querySelectorAll('[data-mu],[data-md]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.mu??b.dataset.md),j=b.dataset.mu!=null?i-1:i+1,a=cur();[a[i],a[j]]=[a[j],a[i]];setList(a)});
+  $('#view').querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{const i=+b.dataset.mx,a=cur();confirmBox(`حذف «${a[i].name||'بدون اسم'}» من قائمة ${fam.name}؟ لن يُحذف من الموقع إلا بعد النشر.`,async()=>{a.splice(i,1);setList(a)},'نعم، احذف')});
+  $('#mbUndo').onclick=()=>{Mb.draft=clone(Mb.saved);V.members()};
+  $('#mbSave').onclick=()=>confirmBox(`نشر التغييرات على:\n${changedFams.map(f=>`${f.name}: ${memOf(f.key,Mb.draft).length} بطاقة`).join('\n')}`,async()=>{
+    const out=clone(Mb.saved);changedFams.forEach(f=>{out[f.key]=memOf(f.key,Mb.draft)});
+    await API.put('pages','family-members',{data:JSON.stringify(out),updatedAt:now(),updatedBy:St.me.name});
+    await log('الأفراد والمؤسسات',changedFams.map(f=>f.name).slice(0,6).join('، '),'ch6');
+    Mb.saved=out;Mb.draft=clone(out);Mb.updated={at:now(),by:St.me.name};toast('نُشرت التغييرات. تظهر في صفحة العائلة عند فتحها من جديد.');V.members()},'نعم، انشر');
 };
 
 /* ---------- الطلبات ---------- */

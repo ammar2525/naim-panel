@@ -159,8 +159,8 @@
       if(localStorage.getItem('naim-panel-editor')==='1'){
         var base=(S&&S.getAttribute('data-site'))||'';
         var u='https://ammar2525.github.io/naim-panel/?edit='+encodeURIComponent(base)+(PARAM?'&f='+encodeURIComponent(new URLSearchParams(location.search).get(PARAM)||''):'');
-        var addBtn=function(){if(document.getElementById('cms-fab'))return;var a=document.createElement('a');a.id='cms-fab';a.href=u;a.textContent='✎ تحرير هذه الصفحة';a.setAttribute('dir','rtl');
-          a.style.cssText='position:fixed;bottom:18px;left:18px;z-index:9999;background:#0f4c4a;color:#fff;font:700 14px/1 "IBM Plex Sans Arabic",Tahoma,sans-serif;padding:12px 16px;border-radius:999px;text-decoration:none;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)';
+        var addBtn=function(){if(document.getElementById('cms-fab'))return;var a=document.createElement('a');a.id='cms-fab';a.href=u;a.textContent='✎';a.title='تحرير هذه الصفحة';a.setAttribute('aria-label','تحرير هذه الصفحة');
+          a.style.cssText='position:fixed;bottom:72px;left:18px;z-index:9999;width:44px;height:44px;display:grid;place-items:center;background:#0f4c4a;color:#fff;font:700 20px/1 Tahoma,sans-serif;border-radius:50%;text-decoration:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.5);opacity:.9';
           document.body.appendChild(a)};
         if(document.body)addBtn();else document.addEventListener('DOMContentLoaded',addBtn);
       }

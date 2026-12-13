@@ -392,6 +392,8 @@ function drawProps(){
   const lockedSel=!!Ed.sel&&!Ed.sel.startsWith('add:')&&locked(curItem());
   if(lockedSel){sel=`<div class="note w">العناوين الرئيسية وقوائم الموقع وتذييله يعدّلها المدير العام فقط. تستطيع تعديل المحتوى: الفقرات والنصوص والصور.</div>`}
   else if(Ed.sel&&!allowedSel){sel=`<div class="note w">هذا العنصر خارج صلاحيتك. في ألبوم الصور تعدّل فقط صور: ${esc([...scope].map(g=>GROUP_NAME[g]||pageName(GROUP_PAGE[g])).join('، ')||'لا شيء من صفحاتك')}.</div>`}
+  else if(Ed.sel&&!Ed.sel.startsWith('add:')&&curItem()&&curItem().ent&&/^ch\d+$/.test(Ed.page||'')&&isAdmin()){
+    sel=`<div class="note">هذه بطاقة مدخل من محتوى الباب. الاسم والسطر القصير والمرجع والمنطقة ولون الخط وحجمه ونص البطاقة تُعدَّل من «محتوى الأبواب».</div><button class="btn p" id="edEnt" style="width:100%">عدّل هذا المدخل</button>`}
   else if(Ed.sel){
     const isAdd=Ed.sel.startsWith('add:'),aid=Ed.sel.slice(4),it=curItem();
     const e=isAdd?(D.adds[aid]||{}):(D.edits[Ed.sel]||{});
@@ -417,6 +419,9 @@ function drawProps(){
   <hr class="sep"><div id="chgBox"></div>
   <div class="savebar"><button class="btn p" id="pSave" ${Ed.dirty()?'':'disabled'}>${isAdmin()?'نشر التعديلات':'إرسال للاعتماد'}</button><button class="btn" id="pDiscard" ${Ed.dirty()?'':'disabled'}>إلغاء ما لم يُحفظ</button></div>`;
   drawWarn();drawChg();
+  $('#edEnt')?.addEventListener('click',()=>{const [i,j]=String(curItem().ent).split(',').map(Number);
+    const go=()=>{Ax.cur=Ed.page;Ax.open=i;Ax.pend=[i,j];Ed.reset();St.tab='axes';render()};
+    if(Ed.dirty()){confirmBox('لديك تعديلات لم تُحفظ في هذه الصفحة. هل تتركها وتفتح المدخل؟',go,'نعم، افتح المدخل');return}go()});
   const E=()=>{if(Ed.sel.startsWith('add:'))return D.adds[Ed.sel.slice(4)];const it=curItem();return D.edits[Ed.sel]||(D.edits[Ed.sel]={o:it?it.o:''})};
   const clean=()=>{if(!Ed.sel.startsWith('add:')){const e=D.edits[Ed.sel];if(e&&!('t' in e)&&!e.fs&&!e.c&&!e.bg&&!e.del&&!e.img)delete D.edits[Ed.sel]}};
   const live=()=>{clean();Ed.send({type:'cms:apply',data:D});const s=$('#pSave'),x=$('#pDiscard');if(s){s.disabled=!Ed.dirty();x.disabled=!Ed.dirty()}drawChg()};
@@ -583,6 +588,10 @@ function entryForm(title,en,hasRegion,onSave){
     <label for="e_sub">السطر القصير تحت الاسم</label><input id="e_sub" value="${esc(e.sub||'')}">
     <label for="e_ref">المرجع (مثل: الباب 3.1.2)</label><input id="e_ref" value="${esc(e.ref||'')}">
     <label for="e_reg">المنطقة</label><select id="e_reg"><option value="__none" ${'region' in e?'':'selected'}>لا تنطبق</option><option value="" ${'region' in e&&!e.region?'selected':''}>غير محددة</option>${AXR.map(([v,l])=>`<option value="${v}" ${e.region===v?'selected':''}>${l}</option>`).join('')}</select>
+    <label>تنسيق البطاقة (اللون وحجم الخط)</label>
+    <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:center;font-size:14px">${[['الاسم','nc','ns'],['السطر القصير','sc','ss'],['المرجع','rc','rs']].map(([l,c,z])=>`<span>${l}</span>
+      <span class="row" style="gap:6px"><label class="switch" style="margin:0"><input type="checkbox" data-stc="${c}" ${e.st&&e.st[c]?'checked':''}> لون خاص</label><input type="color" data-stv="${c}" value="${esc((e.st&&e.st[c])||'#1d2423')}" aria-label="لون ${l}"></span>
+      <select data-stz="${z}" aria-label="حجم خط ${l}" style="min-height:38px">${[['','الحجم الافتراضي'],['13','صغير'],['15','عادي'],['18','متوسط'],['21','كبير'],['26','كبير جداً'],['32','عريض']].map(([v,t])=>`<option value="${v}" ${String((e.st&&e.st[z])||'')===v?'selected':''}>${t}</option>`).join('')}</select>`).join('')}</div>
     <label>نص المدخل (يظهر عند فتح البطاقة)</label>
     <div id="eb" style="display:flex;flex-direction:column;gap:8px">${e.a.map((bl,i)=>bl.t==='tbl'||bl.t==='img'?`<div class="selbox">${bl.t==='tbl'?'جدول':'صورة'} — يبقى كما هو <button type="button" class="btn s d" data-bx="${i}">حذف</button></div>`:
       `<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><div class="row" style="margin-bottom:6px"><select data-bt="${i}" style="width:auto;min-height:36px" aria-label="نوع الفقرة ${i+1}">${BT.map(([v,l])=>`<option value="${v}" ${bl.t===v?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn s" data-bu="${i}" ${i?'':'disabled'} aria-label="تقديم">↑</button><button type="button" class="btn s" data-bd="${i}" ${i<e.a.length-1?'':'disabled'} aria-label="تأخير">↓</button><button type="button" class="btn s d" data-bx="${i}">حذف</button></div><textarea data-bv="${i}" style="min-height:70px" aria-label="نص الفقرة ${i+1}">${esc(bl.x||'')}</textarea></div>`).join('')||'<div class="hint">لا يوجد نص بعد.</div>'}</div>
@@ -590,10 +599,12 @@ function entryForm(title,en,hasRegion,onSave){
     <div class="err" id="mErr"></div><div class="mact"><button class="btn p" type="submit">حفظ في القائمة</button><button class="btn" type="button" id="mCancel">إلغاء</button></div></form>`;
     $('#modal').classList.remove('hidden');
     const sync=()=>{e.name=$('#e_name').value.trim();e.sub=$('#e_sub').value.trim();e.ref=$('#e_ref').value.trim();const rg=$('#e_reg').value;if(rg==='__none')delete e.region;else e.region=rg;
-      b.querySelectorAll('[data-bv]').forEach(t=>{e.a[+t.dataset.bv].x=t.value});b.querySelectorAll('[data-bt]').forEach(s=>{e.a[+s.dataset.bt].t=s.value})};
+      b.querySelectorAll('[data-bv]').forEach(t=>{e.a[+t.dataset.bv].x=t.value});
+      const st={};b.querySelectorAll('[data-stc]').forEach(c=>{if(c.checked)st[c.dataset.stc]=b.querySelector(`[data-stv="${c.dataset.stc}"]`).value});b.querySelectorAll('[data-stz]').forEach(z=>{if(z.value)st[z.dataset.stz]=z.value});if(Object.keys(st).length)e.st=st;else delete e.st;b.querySelectorAll('[data-bt]').forEach(s=>{e.a[+s.dataset.bt].t=s.value})};
     b.querySelectorAll('[data-badd]').forEach(x=>x.onclick=()=>{sync();e.a.push({t:x.dataset.badd,x:''});draw()});
     b.querySelectorAll('[data-bx]').forEach(x=>x.onclick=()=>{sync();e.a.splice(+x.dataset.bx,1);draw()});
     b.querySelectorAll('[data-bu],[data-bd]').forEach(x=>x.onclick=()=>{sync();const i=+(x.dataset.bu??x.dataset.bd),j=x.dataset.bu!=null?i-1:i+1;[e.a[i],e.a[j]]=[e.a[j],e.a[i]];draw()});
+    b.querySelectorAll('[data-stv]').forEach(v=>v.oninput=()=>{b.querySelector(`[data-stc="${v.dataset.stv}"]`).checked=true});
     $('#mCancel').onclick=close;
     $('#ef').onsubmit=ev=>{ev.preventDefault();sync();if(!e.name){$('#mErr').textContent='اكتب اسم المدخل.';return}e.a=e.a.filter(bl=>bl.t==='tbl'||bl.t==='img'||String(bl.x||'').trim());onSave(e);close()};
   };
@@ -604,6 +615,7 @@ V.axes=async()=>{
     if(Ax.cur&&!Ax.draft[Ax.cur]){$('#view').innerHTML='<div class="empty">جارٍ تحميل محتوى الباب…</div>';await loadAxes(Ax.cur)}}
   catch(e){$('#view').innerHTML=`<div class="empty">${esc(msg(e))}</div>`;return}
   if(St.tab!=='axes')return;
+  const pend=Ax.pend;Ax.pend=null;
   const id=Ax.cur,AXS=Ax.draft[id]||[],base=Ax.saved[id]||Ax.file[id]||[];
   const dirtyIds=Ax.list.filter(c=>Ax.draft[c.id]&&JSON.stringify(Ax.draft[c.id])!==JSON.stringify(Ax.saved[c.id]||Ax.file[c.id]));
   const hasRegion=AXS.some(a=>(a.entries||[]).some(e=>'region' in e));
@@ -646,6 +658,7 @@ V.axes=async()=>{
     $('#view').querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{const j=+b.dataset.em;
       form('نقل «'+(E[j].name||'')+'» إلى محور آخر',[{k:'to',l:'المحور',t:'select',o:AXS.map((x,i)=>[String(i),(i+1)+'. '+x.title]).filter(([v])=>+v!==op)}],{},async d=>{const t=AXS[+d.to];(t.entries=t.entries||[]).push(E[j]);E.splice(j,1);toast('نُقل المدخل. لا يظهر في الموقع حتى تضغط «نشر».');W()},'نقل')});
   }
+  if(pend&&AXS[pend[0]]&&(AXS[pend[0]].entries||[])[pend[1]]){const E=AXS[pend[0]].entries,j=pend[1];entryForm('تعديل: '+(E[j].name||''),E[j],hasRegion,en=>{E[j]=en;Ax.draft[id]=AXS;V.axes()})}
   $('#axUndo').onclick=()=>{Ax.draft[id]=clone(Ax.saved[id]||Ax.file[id]);Ax.open=-1;V.axes()};
   $('#axSave').onclick=()=>confirmBox(`نشر محتوى: ${dirtyIds.map(c=>'الباب '+c.n+' · '+c.title).join('، ')}؟`,async()=>{
     for(const c of dirtyIds){await API.put('pages','axes-'+c.id,{data:JSON.stringify(Ax.draft[c.id]),updatedAt:now(),updatedBy:St.me.name});Ax.saved[c.id]=clone(Ax.draft[c.id]);Ax.meta[c.id]={at:now(),by:St.me.name}}

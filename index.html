@@ -250,6 +250,9 @@ async function loadAll(){
     await Promise.all(DEFAULT_PAGES.map(([id,name,path,group],i)=>API.patch('pages',id,{name,path,group,order:i})));
     St.pages=await API.all('pages');
   }
+  /* موقع «الملف الشامل عن النعيم» له محرّره الخاص: يُضاف إلى الصفحات مرة واحدة كصفحة تُفتح بمحرّرها (ext)، ولا يُحرَّر داخل اللوحة */
+  if(isAdmin()&&!St.pages.some(p=>p.id==='comprehensive')){const sd=await API.get('config','seeds').catch(()=>null);
+    if(!(sd&&sd.comprehensive)){await API.patch('pages','comprehensive',{name:'الملف الشامل عن النعيم',path:'/naim-comprehensive/index.html',group:'النعيم · الملف الشامل',order:100,ext:1});await API.patch('config','seeds',{comprehensive:true});St.pages=await API.all('pages')}}
   St.requests=(await API.all('requests')).filter(r=>r.kind==='page').sort((a,b)=>b.at-a.at);
   if(isAdmin()){St.users=await API.all('users');St.logs=(await API.all('log')).sort((a,b)=>b.at-a.at).slice(0,300)}
 }
@@ -380,6 +383,7 @@ function openPage(id,keep){
   $('#edReq').innerHTML=Ed.req?`<div class="note w">تعاين طلب ${esc(Ed.req.byName)}: «${esc(Ed.req.summary)}». ${isAdmin()?'إن كان مناسباً اضغط «نشر التعديلات» فيُعتمد الطلب.':''} <button class="btn s" id="edReqX">إلغاء المعاينة</button></div>`:'';
   $('#edReqX')?.addEventListener('click',()=>{Ed.req=null;openPage(id)});
   const L=$('#edLoad');L.textContent='جارٍ فتح الصفحة…';L.classList.remove('hidden');
+  if(p.ext){clearTimeout(Ed.timer);$('#edFrame').removeAttribute('src');L.innerHTML=`<div style="max-width:480px;padding:24px;text-align:center"><b>${esc(p.name)}</b><br>لهذا الموقع محرّر خاص فيه (الشجرة والكتاب والمقدمة)، فيُفتح ويُعدَّل من نفسه وليس من هنا.<br><a class="btn p" style="display:inline-flex;align-items:center;margin-top:14px;text-decoration:none" target="_blank" rel="noopener" href="${esc(pageHref(p))}">فتح الموقع وتحريره</a></div>`;$('#props').innerHTML='<p class="hint">التعديل في هذا الموقع يتم من محرّره الخاص، وتُحفظ التعديلات من داخله.</p>';return}
   Ed.expect=id;clearTimeout(Ed.timer);
   Ed.timer=setTimeout(()=>{if(!Ed.docId&&Ed.page===id)L.innerHTML=`<div style="max-width:460px;padding:20px;text-align:center"><b>لم تتصل هذه الصفحة باللوحة.</b><br>تأكد أن رابط الصفحة صحيح ويفتح، وأن ملفها يحتوي سطر الربط (من «الصفحات المربوطة» ← «كود الربط»).<br><span dir="ltr" style="font-size:13px">${esc(pageHref(p))}</span></div>`},15000);
   const f=$('#edFrame');f.src=EdOver&&EdOver.id===id?(()=>{try{const u=new URL(EdOver.href);u.searchParams.set('cms',now());return u.href}catch(e){return EdOver.href}})():pageUrl(p);

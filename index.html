@@ -279,6 +279,10 @@ function confirmBox(text,onYes,yes='نعم'){
 }
 function close(){$('#modal').classList.add('hidden')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+/* داخل النوافذ: زر Enter ينقل إلى الخانة التالية ولا يحفظ. الحفظ بالزر في آخر النافذة فقط. وفي خانات النص الطويل ينزل سطراً كالمعتاد */
+$('#modal').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const t=e.target;if(!t.matches('input,select')||t.matches('[type=submit],[type=button]'))return;
+  e.preventDefault();const f=t.closest('form');if(!f)return;const all=[...f.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(x=>!x.disabled&&x.offsetParent!==null);
+  const n=all[all.indexOf(t)+1];if(n){n.focus();if(n.select&&n.matches('input[type=text],input:not([type]),input[type=email]'))n.select()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 /* ---------- التنقل ---------- */

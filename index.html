@@ -251,8 +251,9 @@ async function loadAll(){
     St.pages=await API.all('pages');
   }
   /* موقع «الملف الشامل عن النعيم» له محرّره الخاص: يُضاف إلى الصفحات مرة واحدة كصفحة تُفتح بمحرّرها (ext)، ولا يُحرَّر داخل اللوحة */
-  if(isAdmin()&&!St.pages.some(p=>p.id==='comprehensive')){const sd=await API.get('config','seeds').catch(()=>null);
-    if(!(sd&&sd.comprehensive)){await API.patch('pages','comprehensive',{name:'الملف الشامل عن النعيم',path:'/naim-comprehensive/index.html',group:'النعيم · الملف الشامل',order:100,ext:1});await API.patch('config','seeds',{comprehensive:true});St.pages=await API.all('pages')}}
+  try{let done=false;try{done=localStorage.getItem('naim-seed-comprehensive')==='1'}catch(e){}
+    if(isAdmin()&&!done&&!St.pages.some(p=>p.id==='comprehensive')){await API.patch('pages','comprehensive',{name:'الملف الشامل عن النعيم',path:'/naim-comprehensive/index.html',group:'النعيم · الملف الشامل',order:100,ext:1});St.pages=await API.all('pages')}
+    try{localStorage.setItem('naim-seed-comprehensive','1')}catch(e){}}catch(e){/* لا يوقف اللوحة إن تعذّرت الإضافة */}
   St.requests=(await API.all('requests')).filter(r=>r.kind==='page').sort((a,b)=>b.at-a.at);
   if(isAdmin()){St.users=await API.all('users');St.logs=(await API.all('log')).sort((a,b)=>b.at-a.at).slice(0,300)}
 }

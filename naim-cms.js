@@ -153,4 +153,17 @@
         .catch(function(){});
     }catch(e){}
   }
+  // زر «تحرير هذه الصفحة»: يظهر فقط في متصفح سبق أن دخل منه مسؤول إلى لوحة التحكم
+  if(!EDIT){
+    try{
+      if(localStorage.getItem('naim-panel-editor')==='1'){
+        var base=(S&&S.getAttribute('data-site'))||'';
+        var u='https://ammar2525.github.io/naim-panel/?edit='+encodeURIComponent(base)+(PARAM?'&f='+encodeURIComponent(new URLSearchParams(location.search).get(PARAM)||''):'');
+        var addBtn=function(){if(document.getElementById('cms-fab'))return;var a=document.createElement('a');a.id='cms-fab';a.href=u;a.textContent='✎ تحرير هذه الصفحة';a.setAttribute('dir','rtl');
+          a.style.cssText='position:fixed;bottom:18px;left:18px;z-index:9999;background:#0f4c4a;color:#fff;font:700 14px/1 "IBM Plex Sans Arabic",Tahoma,sans-serif;padding:12px 16px;border-radius:999px;text-decoration:none;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)';
+          document.body.appendChild(a)};
+        if(document.body)addBtn();else document.addEventListener('DOMContentLoaded',addBtn);
+      }
+    }catch(e){}
+  }
 })();

@@ -359,6 +359,16 @@ V.edit=()=>{
   $('#edPick').onchange=e=>{Ed.pick=e.target.checked;Ed.send({type:'cms:pickmode',on:Ed.pick})};
   if(Ed.page===id&&Ed.docId){openPage(id,true)}else openPage(id);
 };
+/* فتح صفحة في المحرر من مكان آخر (قسم الأبواب، قسم الأفراد، أو زر «تحرير هذه الصفحة» في الموقع) */
+let EdOver=null;
+async function openEditor(id,href){
+  if(id==='family'&&!pageOf('family')){
+    if(!isAdmin()){toast('صفحات العوائل غير مربوطة باللوحة بعد. اطلب من المدير العام فتحها مرة.');return}
+    await API.patch('pages','family',{name:'صفحة عائلة',path:'/naim-apple-sample/family.html',group:'النعيم · الملف الشامل',order:99});St.pages=await API.all('pages')}
+  if(!pageOf(id)||!canPage(id)){toast('هذه الصفحة غير متاحة لك في اللوحة.');return}
+  const go=()=>{EdOver=href?{id,href}:null;Ed.reset();Ed.want=id;St.tab='edit';render()};
+  if(St.tab==='edit'&&Ed.dirty()){confirmBox('لديك تعديلات لم تُحفظ. هل تتركها وتفتح الصفحة؟',go,'نعم، افتح الصفحة');return}go();
+}
 function openPage(id,keep){
   const p=pageOf(id);if(!p)return;
   if(!keep){const r=Ed.req&&Ed.req.site===id?Ed.req:null;Ed.reset();Ed.req=r}
@@ -368,7 +378,7 @@ function openPage(id,keep){
   const L=$('#edLoad');L.textContent='جارٍ فتح الصفحة…';L.classList.remove('hidden');
   Ed.expect=id;clearTimeout(Ed.timer);
   Ed.timer=setTimeout(()=>{if(!Ed.docId&&Ed.page===id)L.innerHTML=`<div style="max-width:460px;padding:20px;text-align:center"><b>لم تتصل هذه الصفحة باللوحة.</b><br>تأكد أن رابط الصفحة صحيح ويفتح، وأن ملفها يحتوي سطر الربط (من «الصفحات المربوطة» ← «كود الربط»).<br><span dir="ltr" style="font-size:13px">${esc(pageHref(p))}</span></div>`},15000);
-  const f=$('#edFrame');f.src=pageUrl(p);
+  const f=$('#edFrame');f.src=EdOver&&EdOver.id===id?(()=>{try{const u=new URL(EdOver.href);u.searchParams.set('cms',now());return u.href}catch(e){return EdOver.href}})():pageUrl(p);
   drawProps();
 }
 const curItem=()=>Ed.items.find(i=>i.k===Ed.sel);
@@ -488,6 +498,10 @@ async function saveEdit(){
 const CHC=[['1','بني غامق','linear-gradient(160deg,#8a5a2b,#471C03)'],['2','ذهبي','linear-gradient(160deg,#c79a4a,#8a5a16)'],['3','بني محمر','linear-gradient(160deg,#a47148,#5e3413)'],['4','رملي','linear-gradient(160deg,#b9935c,#6b4a2e)'],['5','ذهبي فاتح','linear-gradient(160deg,#d6b26b,#9c6b1e)'],['6','أخضر بحري','linear-gradient(160deg,#0f6b63,#0a4743)'],['7','أزرق بحري','linear-gradient(160deg,#2f6a9e,#1F4E79)'],['8','بني الخشب','linear-gradient(160deg,#7a4a26,#5E3A1C)']];
 const chColor=c=>{const k=String(c.color||String(c.page||'').replace(/\D/g,'')||'1');return (CHC.find(x=>x[0]===k)||CHC[0])[2]};
 const Ch={file:null,saved:null,draft:null};
+/* رمز صفحة الباب في اللوحة: chN.html ← chN، وصفحة الباب الجديد chapter.html?c=X ← chapter-رمز (نفس حساب ملف الربط) */
+const hidK=x=>{let h=5381;for(let i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return h.toString(36)};
+const chSlug=pg=>((String(pg||'').match(/^chapter\.html\?c=([\w-]+)$/)||[])[1]||'');
+const chPageId=pg=>{pg=String(pg||'');const m=pg.match(/^(ch\d+)\.html$/);if(m)return m[1];const sl=chSlug(pg);return sl?'chapter-'+hidK(sl):''};
 async function loadChapters(){
   const r=await fetch(ORIGIN+'/naim-apple-sample/content.json?t='+now(),{cache:'no-store'});
   if(!r.ok)throw{message:'تعذر قراءة قائمة الأبواب من الموقع.'};
@@ -495,13 +509,13 @@ async function loadChapters(){
   const doc=await API.get('pages','chapters-list').catch(()=>null);
   Ch.saved=doc&&doc.data?JSON.parse(doc.data):null;Ch.draft=clone(Ch.saved||Ch.file);Ch.updated=doc?{at:doc.updatedAt,by:doc.updatedBy}:null;
 }
-const chPages=()=>{const s=new Map();[...(Ch.file||[]),...(Ch.draft||[])].forEach(c=>c.page&&s.set(c.page,c.page));['ch1.html','ch2.html','ch3.html','ch4.html','ch5.html','ch6.html'].forEach(p=>s.set(p,p));return [...s.keys()]};
+const chPages=()=>{const s=new Map();/* الصفحات المعروفة للأبواب */[...(Ch.file||[]),...(Ch.draft||[])].forEach(c=>c.page&&s.set(c.page,c.page));['ch1.html','ch2.html','ch3.html','ch4.html','ch5.html','ch6.html'].forEach(p=>s.set(p,p));return [...s.keys()]};
 function chForm(title,c,onSave){
   form(title,[{k:'title',l:'عنوان الباب',req:1},{k:'desc',l:'الوصف القصير'},
-    {k:'page',l:'الصفحة التي يفتحها الباب',t:'select',o:[...chPages().map(p=>[p,p]),['','بدون صفحة بعد']]},
+    {k:'page',l:'الصفحة التي يفتحها الباب',t:'select',o:[['__new','صفحة جديدة لهذا الباب (تُنشأ تلقائياً ويُحرَّر محتواها من اللوحة)'],...chPages().map(p=>[p,chSlug(p)?'صفحة باب أُنشئت من اللوحة':p]),['','بدون صفحة بعد']]},
     {k:'color',l:'لون مربع الرقم',t:'select',o:CHC.map(([v,l])=>[v,l])}],
     {...c,color:String(c.color||String(c.page||'').replace(/\D/g,'')||'1')},
-    async d=>{const o={title:d.title,desc:d.desc,page:d.page,color:d.color};onSave(o)},'حفظ في القائمة');
+    async d=>{const o={title:d.title,desc:d.desc,page:d.page==='__new'?'chapter.html?c=b'+now().toString(36):d.page,color:d.color};onSave(o)},'حفظ في القائمة');
 }
 V.chapters=async()=>{
   if(!Ch.draft){$('#view').innerHTML='<div class="empty">جارٍ تحميل الأبواب…</div>';
@@ -518,19 +532,23 @@ V.chapters=async()=>{
 </style>
   <div class="note">هذه أبواب الملف الشامل كما تظهر في الصفحة الرئيسية لموقع النعيم. عدّل العنوان أو الوصف أو اللون أو الترتيب، أو أضف باباً جديداً. لا يتغيّر الموقع حتى تضغط «نشر الأبواب».</div>
   <div class="bar"><button class="btn p" id="chAdd">+ إضافة باب</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(ORIGIN+'/naim-apple-sample/index.html')}">فتح الصفحة الرئيسية</a></div>
-  <div class="chl">${list.map((c,i)=>`<div class="chr"><span class="g" style="background:${chColor(c)}">${i+1}</span><span><b>${esc(c.title||'بدون عنوان')}</b><small>${esc(c.desc||'')}</small><small dir="ltr" style="text-align:right">${esc(c.page||'بدون صفحة')}</small></span>
-    <span class="acts"><button class="btn s" data-ce="${i}">تعديل</button><button class="btn s" data-cu="${i}" ${i?'':'disabled'} aria-label="تقديم ${esc(c.title)}">↑</button><button class="btn s" data-cd="${i}" ${i<list.length-1?'':'disabled'} aria-label="تأخير ${esc(c.title)}">↓</button><button class="btn s d" data-cx="${i}">حذف</button></span></div>`).join('')||'<div class="empty">لا توجد أبواب.</div>'}</div>
+  <div class="chl">${list.map((c,i)=>`<div class="chr"><span class="g" style="background:${chColor(c)}">${i+1}</span><span><b>${esc(c.title||'بدون عنوان')}</b><small>${esc(c.desc||'')}</small><small dir="ltr" style="text-align:right">${esc(chSlug(c.page)?'صفحة باب جديدة':c.page||'بدون صفحة')}</small></span>
+    <span class="acts">${pageOf(chPageId(c.page))?`<button class="btn s p" data-cp="${esc(chPageId(c.page))}">تحرير الصفحة</button>`:chSlug(c.page)?`<span class="hint">انشر الأبواب أولاً ثم حرّر صفحته</span>`:""}<button class="btn s" data-ce="${i}">تعديل</button><button class="btn s" data-cu="${i}" ${i?'':'disabled'} aria-label="تقديم ${esc(c.title)}">↑</button><button class="btn s" data-cd="${i}" ${i<list.length-1?'':'disabled'} aria-label="تأخير ${esc(c.title)}">↓</button><button class="btn s d" data-cx="${i}">حذف</button></span></div>`).join('')||'<div class="empty">لا توجد أبواب.</div>'}</div>
   <div class="panel" style="margin-top:16px;position:sticky;bottom:0"><div class="row"><button class="btn p" id="chSave" ${dirty?'':'disabled'}>نشر الأبواب</button><button class="btn" id="chUndo" ${dirty?'':'disabled'}>إلغاء ما لم يُنشر</button>
   <span class="hint">${Ch.updated&&Ch.updated.at?`آخر نشر: ${esc(Ch.updated.by||'')} · ${fmt(Ch.updated.at)}`:'القائمة كما في ملف الموقع، ولم تُنشر من اللوحة بعد.'}</span></div></div>
   <p class="hint">تغيير عنوان الباب هنا يغيّره في قائمة الصفحة الرئيسية. أما العنوان داخل صفحة الباب نفسها فيُعدَّل من «تحرير الصفحات».</p>`;
   const set=a=>{Ch.draft=a;V.chapters()};
-  $('#chAdd').onclick=()=>chForm('إضافة باب',{color:'1',page:''},o=>set([...clone(list),o]));
+  $('#chAdd').onclick=()=>chForm('إضافة باب',{color:'1',page:'__new'},o=>set([...clone(list),o]));
   $('#view').querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ce,a=clone(list);chForm('تعديل: '+(a[i].title||''),a[i],o=>{a[i]=o;set(a)})});
   $('#view').querySelectorAll('[data-cu],[data-cd]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.cu??b.dataset.cd),j=b.dataset.cu!=null?i-1:i+1,a=clone(list);[a[i],a[j]]=[a[j],a[i]];set(a)});
   $('#view').querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{const i=+b.dataset.cx,a=clone(list);confirmBox(`حذف «${a[i].title}» من قائمة الأبواب؟ صفحة الباب نفسها لا تُحذف، ويختفي الباب من القائمة بعد النشر فقط.`,async()=>{a.splice(i,1);set(a)},'نعم، احذف')});
+  $('#view').querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>openEditor(b.dataset.cp));
   $('#chUndo').onclick=()=>{Ch.draft=clone(base);V.chapters()};
   $('#chSave').onclick=()=>confirmBox(`نشر قائمة الأبواب (${list.length} أبواب)؟\n${list.map((c,i)=>`${i+1}. ${c.title}`).join('\n')}`,async()=>{
     await API.put('pages','chapters-list',{data:JSON.stringify(list),updatedAt:now(),updatedBy:St.me.name});
+    /* صفحات الأبواب الجديدة تُربط باللوحة كأي صفحة: تظهر في «تحرير الصفحات» وفي صلاحيات المسؤولين */
+    const nw=list.map((c,i)=>[c,i]).filter(([c])=>chSlug(c.page));
+    if(nw.length){await Promise.all(nw.map(([c,i])=>API.patch('pages',chPageId(c.page),{name:'الباب '+(i+1)+' · '+c.title,path:'/naim-apple-sample/'+c.page,group:'النعيم · الملف الشامل',order:40+i})));St.pages=await API.all('pages')}
     await log('أبواب الملف الشامل','نشر قائمة الأبواب ('+list.length+')','naim');
     Ch.saved=clone(list);Ch.updated={at:now(),by:St.me.name};toast('نُشرت الأبواب. تظهر في الصفحة الرئيسية عند فتحها من جديد.');V.chapters()},'نعم، انشر');
 };
@@ -633,7 +651,7 @@ V.members=async()=>{
 </style>
   <div class="note">اختر العائلة، ثم أضف أفرادها وشركاتها ومؤسساتها وجمعياتها وصناديقها الخيرية، أو عدّلها. لا يتغيّر الموقع حتى تضغط «نشر».</div>
   <div class="bar"><select id="mbF" aria-label="العائلة">${Mb.fams.map(f=>`<option value="${esc(f.key)}" ${f.key===key?'selected':''}>${esc(f.name)}${memCount(f.key)?` (${memCount(f.key)})`:''}</option>`).join('')}</select>
-  <button class="btn p" id="mbAdd">+ إضافة فرد أو مؤسسة</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(ORIGIN+'/naim-apple-sample/family.html?f='+encodeURIComponent(key))}">فتح صفحة العائلة</a></div>
+  <button class="btn p" id="mbAdd">+ إضافة فرد أو مؤسسة</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(ORIGIN+'/naim-apple-sample/family.html?f='+encodeURIComponent(key))}">فتح صفحة العائلة</a><button class="btn" id="mbEd">تحرير صفحة العائلة</button></div>
   <div class="bar mchips" role="group" aria-label="تصفية حسب النوع">${[['*','الكل',list.length],...MK.map(([v,l])=>[v,l,list.filter(m=>mKind(m)===v).length])].map(([v,l,n])=>`<button type="button" data-mk="${esc(v)}" aria-pressed="${Mb.flt===v}">${esc(l)} (${n})</button>`).join('')}</div>
   <p class="hint" style="margin:0 0 12px">${fromPanel?'قائمة هذه العائلة محفوظة من اللوحة.':'هذه القائمة كما في ملف الموقع، ولم تُعدَّل من اللوحة بعد.'}</p>
   ${shown.length?`<div class="mgrid2">${shown.map(([m,i])=>{const k=mKind(m),ph=(m.a||[]).find(b=>b.t==='img'&&b.src);const sub=k==='شخص'?m.title:m.activity;const yrs=k==='شخص'?[m.born,m.died].filter(Boolean).join(' – '):(m.founded?'تأسست '+m.founded:'');
@@ -644,6 +662,7 @@ V.members=async()=>{
   <span class="hint">${Mb.updated&&Mb.updated.at?`آخر نشر: ${esc(Mb.updated.by||'')} · ${fmt(Mb.updated.at)}`:'لم يُنشر شيء من هذا القسم بعد.'}</span></div></div>`;
   const setList=arr=>{Mb.draft[key]=arr;V.members()};
   const cur=()=>clone(memOf(key,Mb.draft));
+  $('#mbEd').onclick=()=>openEditor('family',ORIGIN+'/naim-apple-sample/family.html?f='+encodeURIComponent(key));
   $('#mbF').onchange=e=>{Mb.fam=e.target.value;Mb.flt='*';V.members()};
   $('#view').querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{Mb.flt=b.dataset.mk;V.members()});
   $('#mbAdd').onclick=()=>memForm('إضافة إلى '+fam.name,{kind:Mb.flt!=='*'?Mb.flt:'شخص'},o=>{const a=cur();a.push(o);setList(a)});
@@ -717,14 +736,20 @@ V.log=()=>{$('#view').innerHTML=St.logs.length?`<div class="list">${St.logs.map(
 let creating=false;
 async function enter(u){
   if(creating)return;
-  if(!u){$('#app').classList.add('hidden');$('#gate').classList.remove('hidden');
+  if(!u){try{localStorage.removeItem('naim-panel-editor')}catch(e){}$('#app').classList.add('hidden');$('#gate').classList.remove('hidden');
     const owner=await API.get('config','owner').catch(()=>({}));
     $('#loginForm').classList.toggle('hidden',!owner);$('#ownerForm').classList.toggle('hidden',!!owner);return}
   const p=await API.get('users',u.uid).catch(()=>null);
   if(!p||!p.active){await auth.signOut();$('#lErr').textContent=p?'حسابك موقوف. راجع المدير العام.':'هذا الحساب غير مضاف كمسؤول في اللوحة.';return}
   St.me={uid:u.uid,...p};St.tab='home';
+  try{localStorage.setItem('naim-panel-editor','1')}catch(e){}
   $('#gate').classList.add('hidden');$('#app').classList.remove('hidden');
   await refresh();
+  /* وصل من زر «تحرير هذه الصفحة» في الموقع: افتح الصفحة نفسها في المحرر */
+  const q=new URLSearchParams(location.search),ed=q.get('edit');
+  if(ed){history.replaceState(null,'',location.pathname);
+    if(ed==='family'&&q.get('f'))openEditor('family',ORIGIN+'/naim-apple-sample/family.html?f='+encodeURIComponent(q.get('f')));
+    else if(pageOf(ed))openEditor(ed);else toast('هذه الصفحة غير مربوطة باللوحة بعد.')}
 }
 $('#loginForm').onsubmit=async e=>{e.preventDefault();$('#lErr').textContent='';try{await auth.signInWithEmailAndPassword($('#lEmail').value.trim(),$('#lPass').value)}catch(er){$('#lErr').textContent=msg(er)}};
 $('#forgot').onclick=async()=>{const em=$('#lEmail').value.trim();if(!em){$('#lErr').textContent='اكتب بريدك أولاً ثم اضغط «نسيت كلمة المرور».';return}try{await auth.sendPasswordResetEmail(em);$('#lErr').textContent='أُرسل رابط تعيين كلمة المرور إلى بريدك (راجع البريد غير المرغوب أيضاً).'}catch(er){$('#lErr').textContent=msg(er)}};

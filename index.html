@@ -282,7 +282,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 /* ---------- التنقل ---------- */
-const TABS=[['home','الرئيسية',()=>true,'ملخص سريع وقائمة الصفحات.'],['edit','تحرير الصفحات',()=>true,'عدّل النصوص والصور على الصفحة نفسها.'],['chapters','أبواب الملف الشامل',isAdmin,'عناوين الأبواب ووصفها وترتيبها.'],['regions','مناطق العوائل',isAdmin,'منطقة كل عائلة في النعيم.'],['members','الأفراد والمؤسسات',isAdmin,'شخصيات العوائل ومؤسساتها وجمعياتها.'],['requests','طلبات الاعتماد',()=>true,'تعديلات تنتظر الاعتماد.'],['users','المسؤولون',isAdmin,'الحسابات والصلاحيات.'],['pages','الصفحات المربوطة',isAdmin,'الصفحات التي تديرها اللوحة.'],['log','السجل',isAdmin,'كل ما تغيّر ومن غيّره.']];
+const TABS=[['home','الرئيسية',()=>true,'ملخص سريع وقائمة الصفحات.'],['edit','تحرير الصفحات',()=>true,'عدّل النصوص والصور على الصفحة نفسها.'],['chapters','أبواب الملف الشامل',isAdmin,'عناوين الأبواب ووصفها وترتيبها.'],['axes','محتوى الأبواب',isAdmin,'محاور كل باب ومداخله ونصوصها.'],['regions','مناطق العوائل',isAdmin,'منطقة كل عائلة في النعيم.'],['members','الأفراد والمؤسسات',isAdmin,'شخصيات العوائل ومؤسساتها وجمعياتها.'],['requests','طلبات الاعتماد',()=>true,'تعديلات تنتظر الاعتماد.'],['users','المسؤولون',isAdmin,'الحسابات والصلاحيات.'],['pages','الصفحات المربوطة',isAdmin,'الصفحات التي تديرها اللوحة.'],['log','السجل',isAdmin,'كل ما تغيّر ومن غيّره.']];
 const NAVG=['linear-gradient(160deg,#0f6b63,#0a4743)','linear-gradient(160deg,#8a5a2b,#471C03)','linear-gradient(160deg,#c79a4a,#8a5a16)','linear-gradient(160deg,#a47148,#5e3413)','linear-gradient(160deg,#b9935c,#6b4a2e)','linear-gradient(160deg,#d6b26b,#9c6b1e)'];
 const navHTML=()=>TABS.filter(t=>t[2]()).map(([k,l,,d],i)=>`<button data-tab="${k}" aria-current="${St.tab===k}"><span class="g" style="background:${NAVG[i%NAVG.length]}">${i+1}</span><span class="tx"><b>${l}</b><small>${d}</small></span>${k==='requests'&&pendingN()?`<span class="badge">${pendingN()}</span>`:'<span></span>'}</button>`).join('');
 const pendingN=()=>St.requests.filter(r=>r.status==='pending'&&(isAdmin()||r.by===St.me.uid)).length;
@@ -533,7 +533,7 @@ V.chapters=async()=>{
   <div class="note">هذه أبواب الملف الشامل كما تظهر في الصفحة الرئيسية لموقع النعيم. عدّل العنوان أو الوصف أو اللون أو الترتيب، أو أضف باباً جديداً. لا يتغيّر الموقع حتى تضغط «نشر الأبواب».</div>
   <div class="bar"><button class="btn p" id="chAdd">+ إضافة باب</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(ORIGIN+'/naim-apple-sample/index.html')}">فتح الصفحة الرئيسية</a></div>
   <div class="chl">${list.map((c,i)=>`<div class="chr"><span class="g" style="background:${chColor(c)}">${i+1}</span><span><b>${esc(c.title||'بدون عنوان')}</b><small>${esc(c.desc||'')}</small><small dir="ltr" style="text-align:right">${esc(chSlug(c.page)?'صفحة باب جديدة':c.page||'بدون صفحة')}</small></span>
-    <span class="acts">${pageOf(chPageId(c.page))?`<button class="btn s p" data-cp="${esc(chPageId(c.page))}">تحرير الصفحة</button>`:chSlug(c.page)?`<span class="hint">انشر الأبواب أولاً ثم حرّر صفحته</span>`:""}<button class="btn s" data-ce="${i}">تعديل</button><button class="btn s" data-cu="${i}" ${i?'':'disabled'} aria-label="تقديم ${esc(c.title)}">↑</button><button class="btn s" data-cd="${i}" ${i<list.length-1?'':'disabled'} aria-label="تأخير ${esc(c.title)}">↓</button><button class="btn s d" data-cx="${i}">حذف</button></span></div>`).join('')||'<div class="empty">لا توجد أبواب.</div>'}</div>
+    <span class="acts">${/^ch\d+$/.test(chPageId(c.page))?`<button class="btn s" data-ca="${esc(chPageId(c.page))}">المحاور والمداخل</button>`:""}${pageOf(chPageId(c.page))?`<button class="btn s p" data-cp="${esc(chPageId(c.page))}">تحرير الصفحة</button>`:chSlug(c.page)?`<span class="hint">انشر الأبواب أولاً ثم حرّر صفحته</span>`:""}<button class="btn s" data-ce="${i}">تعديل</button><button class="btn s" data-cu="${i}" ${i?'':'disabled'} aria-label="تقديم ${esc(c.title)}">↑</button><button class="btn s" data-cd="${i}" ${i<list.length-1?'':'disabled'} aria-label="تأخير ${esc(c.title)}">↓</button><button class="btn s d" data-cx="${i}">حذف</button></span></div>`).join('')||'<div class="empty">لا توجد أبواب.</div>'}</div>
   <div class="panel" style="margin-top:16px;position:sticky;bottom:0"><div class="row"><button class="btn p" id="chSave" ${dirty?'':'disabled'}>نشر الأبواب</button><button class="btn" id="chUndo" ${dirty?'':'disabled'}>إلغاء ما لم يُنشر</button>
   <span class="hint">${Ch.updated&&Ch.updated.at?`آخر نشر: ${esc(Ch.updated.by||'')} · ${fmt(Ch.updated.at)}`:'القائمة كما في ملف الموقع، ولم تُنشر من اللوحة بعد.'}</span></div></div>
   <p class="hint">تغيير عنوان الباب هنا يغيّره في قائمة الصفحة الرئيسية. أما العنوان داخل صفحة الباب نفسها فيُعدَّل من «تحرير الصفحات».</p>`;
@@ -542,6 +542,7 @@ V.chapters=async()=>{
   $('#view').querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ce,a=clone(list);chForm('تعديل: '+(a[i].title||''),a[i],o=>{a[i]=o;set(a)})});
   $('#view').querySelectorAll('[data-cu],[data-cd]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.cu??b.dataset.cd),j=b.dataset.cu!=null?i-1:i+1,a=clone(list);[a[i],a[j]]=[a[j],a[i]];set(a)});
   $('#view').querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{const i=+b.dataset.cx,a=clone(list);confirmBox(`حذف «${a[i].title}» من قائمة الأبواب؟ صفحة الباب نفسها لا تُحذف، ويختفي الباب من القائمة بعد النشر فقط.`,async()=>{a.splice(i,1);set(a)},'نعم، احذف')});
+  $('#view').querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{Ax.cur=b.dataset.ca;Ax.open=-1;St.tab='axes';render()});
   $('#view').querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>openEditor(b.dataset.cp));
   $('#chUndo').onclick=()=>{Ch.draft=clone(base);V.chapters()};
   $('#chSave').onclick=()=>confirmBox(`نشر قائمة الأبواب (${list.length} أبواب)؟\n${list.map((c,i)=>`${i+1}. ${c.title}`).join('\n')}`,async()=>{
@@ -551,6 +552,105 @@ V.chapters=async()=>{
     if(nw.length){await Promise.all(nw.map(([c,i])=>API.patch('pages',chPageId(c.page),{name:'الباب '+(i+1)+' · '+c.title,path:'/naim-apple-sample/'+c.page,group:'النعيم · الملف الشامل',order:40+i})));St.pages=await API.all('pages')}
     await log('أبواب الملف الشامل','نشر قائمة الأبواب ('+list.length+')','naim');
     Ch.saved=clone(list);Ch.updated={at:now(),by:St.me.name};toast('نُشرت الأبواب. تظهر في الصفحة الرئيسية عند فتحها من جديد.');V.chapters()},'نعم، انشر');
+};
+
+/* ---------- محتوى الأبواب (المحاور والمداخل) ----------
+   محاور كل باب ومداخله تُقرأ أولاً من chN.json في موقع النعيم.
+   ما ينشره المدير هنا يُحفظ في pages/axes-chN ويتقدّم على ما في الملف عند عرض صفحة الباب. */
+const AXR=[['east','نعيم شرق','#0E7C86'],['center','نعيم وسط','#6D4C9F'],['south','نعيم جنوب','#D35400'],['west','نعيم غرب','#1F5FAD'],['burhama','البرهامة','#3F8F3A']];
+const BT=[['p','فقرة'],['h','عنوان فرعي'],['src','مصادر'],['note','ملاحظة'],['conf','تعارض بين المصادر']];
+const Ax={list:null,cur:'',file:{},saved:{},draft:{},open:-1,meta:{}};
+async function loadAxesList(){
+  const r=await fetch(ORIGIN+'/naim-apple-sample/content.json?t='+now(),{cache:'no-store'});if(!r.ok)throw{message:'تعذر قراءة قائمة الأبواب.'};
+  const C=await r.json();let chs=(C.chapters||[]);
+  const doc=await API.get('pages','chapters-list').catch(()=>null);if(doc&&doc.data){try{chs=JSON.parse(doc.data)}catch(e){}}
+  Ax.list=chs.map((c,i)=>({n:i+1,title:c.title,id:(String(c.page||'').match(/^(ch\d+)\.html$/)||[])[1]})).filter(x=>x.id);
+  if(!Ax.cur&&Ax.list[0])Ax.cur=Ax.list[0].id;
+}
+async function loadAxes(id){
+  const r=await fetch(ORIGIN+'/naim-apple-sample/'+id+'.json?t='+now(),{cache:'no-store'});if(!r.ok)throw{message:'تعذر قراءة محتوى الباب من الموقع.'};
+  Ax.file[id]=(((await r.json()).axes)||[]).map(x=>({...x,entries:x.entries||[]}));
+  const doc=await API.get('pages','axes-'+id).catch(()=>null);
+  Ax.saved[id]=doc&&doc.data?JSON.parse(doc.data).map(x=>({...x,entries:x.entries||[]})):null;Ax.draft[id]=clone(Ax.saved[id]||Ax.file[id]);Ax.meta[id]=doc?{at:doc.updatedAt,by:doc.updatedBy}:null;
+}
+/* نافذة المدخل: الاسم والسطر القصير والمرجع والمنطقة، ثم فقرات النص كقائمة يمكن ترتيبها */
+function entryForm(title,en,hasRegion,onSave){
+  const e=clone(en);e.a=e.a||[];
+  const draw=()=>{
+    const b=$('#mbox');
+    b.innerHTML=`<h3>${esc(title)}</h3><form id="ef">
+    <label for="e_name">اسم المدخل</label><input id="e_name" value="${esc(e.name||'')}" required>
+    <label for="e_sub">السطر القصير تحت الاسم</label><input id="e_sub" value="${esc(e.sub||'')}">
+    <label for="e_ref">المرجع (مثل: الباب 3.1.2)</label><input id="e_ref" value="${esc(e.ref||'')}">
+    <label for="e_reg">المنطقة</label><select id="e_reg"><option value="__none" ${'region' in e?'':'selected'}>لا تنطبق</option><option value="" ${'region' in e&&!e.region?'selected':''}>غير محددة</option>${AXR.map(([v,l])=>`<option value="${v}" ${e.region===v?'selected':''}>${l}</option>`).join('')}</select>
+    <label>نص المدخل (يظهر عند فتح البطاقة)</label>
+    <div id="eb" style="display:flex;flex-direction:column;gap:8px">${e.a.map((bl,i)=>bl.t==='tbl'||bl.t==='img'?`<div class="selbox">${bl.t==='tbl'?'جدول':'صورة'} — يبقى كما هو <button type="button" class="btn s d" data-bx="${i}">حذف</button></div>`:
+      `<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><div class="row" style="margin-bottom:6px"><select data-bt="${i}" style="width:auto;min-height:36px" aria-label="نوع الفقرة ${i+1}">${BT.map(([v,l])=>`<option value="${v}" ${bl.t===v?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn s" data-bu="${i}" ${i?'':'disabled'} aria-label="تقديم">↑</button><button type="button" class="btn s" data-bd="${i}" ${i<e.a.length-1?'':'disabled'} aria-label="تأخير">↓</button><button type="button" class="btn s d" data-bx="${i}">حذف</button></div><textarea data-bv="${i}" style="min-height:70px" aria-label="نص الفقرة ${i+1}">${esc(bl.x||'')}</textarea></div>`).join('')||'<div class="hint">لا يوجد نص بعد.</div>'}</div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn s" data-badd="p">+ فقرة</button><button type="button" class="btn s" data-badd="h">+ عنوان فرعي</button><button type="button" class="btn s" data-badd="src">+ مصادر</button></div>
+    <div class="err" id="mErr"></div><div class="mact"><button class="btn p" type="submit">حفظ في القائمة</button><button class="btn" type="button" id="mCancel">إلغاء</button></div></form>`;
+    $('#modal').classList.remove('hidden');
+    const sync=()=>{e.name=$('#e_name').value.trim();e.sub=$('#e_sub').value.trim();e.ref=$('#e_ref').value.trim();const rg=$('#e_reg').value;if(rg==='__none')delete e.region;else e.region=rg;
+      b.querySelectorAll('[data-bv]').forEach(t=>{e.a[+t.dataset.bv].x=t.value});b.querySelectorAll('[data-bt]').forEach(s=>{e.a[+s.dataset.bt].t=s.value})};
+    b.querySelectorAll('[data-badd]').forEach(x=>x.onclick=()=>{sync();e.a.push({t:x.dataset.badd,x:''});draw()});
+    b.querySelectorAll('[data-bx]').forEach(x=>x.onclick=()=>{sync();e.a.splice(+x.dataset.bx,1);draw()});
+    b.querySelectorAll('[data-bu],[data-bd]').forEach(x=>x.onclick=()=>{sync();const i=+(x.dataset.bu??x.dataset.bd),j=x.dataset.bu!=null?i-1:i+1;[e.a[i],e.a[j]]=[e.a[j],e.a[i]];draw()});
+    $('#mCancel').onclick=close;
+    $('#ef').onsubmit=ev=>{ev.preventDefault();sync();if(!e.name){$('#mErr').textContent='اكتب اسم المدخل.';return}e.a=e.a.filter(bl=>bl.t==='tbl'||bl.t==='img'||String(bl.x||'').trim());onSave(e);close()};
+  };
+  draw();$('#e_name').focus();
+}
+V.axes=async()=>{
+  try{if(!Ax.list){$('#view').innerHTML='<div class="empty">جارٍ تحميل الأبواب…</div>';await loadAxesList()}
+    if(Ax.cur&&!Ax.draft[Ax.cur]){$('#view').innerHTML='<div class="empty">جارٍ تحميل محتوى الباب…</div>';await loadAxes(Ax.cur)}}
+  catch(e){$('#view').innerHTML=`<div class="empty">${esc(msg(e))}</div>`;return}
+  if(St.tab!=='axes')return;
+  const id=Ax.cur,AXS=Ax.draft[id]||[],base=Ax.saved[id]||Ax.file[id]||[];
+  const dirtyIds=Ax.list.filter(c=>Ax.draft[c.id]&&JSON.stringify(Ax.draft[c.id])!==JSON.stringify(Ax.saved[c.id]||Ax.file[c.id]));
+  const hasRegion=AXS.some(a=>(a.entries||[]).some(e=>'region' in e));
+  const op=Ax.open;
+  $('#view').innerHTML=`<style>
+.axg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:16px}
+.axc{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.axc[aria-pressed=true]{background:light-dark(#ece3d3,#22302d);border:1px dashed #8aa6d8}
+.axc i{font-style:normal;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;background:linear-gradient(160deg,#8a5a2b,#471C03)}
+.axc b{display:block;font-size:15px;line-height:1.4}.axc small{color:var(--mute);font-size:13px}
+.ent{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.ent .t{flex:1 1 260px}.ent h4{margin:0 0 2px;font-size:16px}.ent p{margin:0;color:var(--mute);font-size:14px}
+.ent .acts{display:flex;gap:6px;flex-wrap:wrap}
+.rgb{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:99px;padding:0 10px;margin-inline-end:6px}
+</style>
+  <div class="note">اختر الباب، ثم اضغط على المحور لتظهر مداخله. تقدر تعدّل المحاور والمداخل ونصوصها، أو تضيف وتحذف وترتّب. لا يتغيّر الموقع حتى تضغط «نشر».</div>
+  <div class="bar"><select id="axB" aria-label="الباب">${Ax.list.map(c=>`<option value="${c.id}" ${c.id===id?'selected':''}>الباب ${c.n} · ${esc(c.title)}</option>`).join('')}</select>
+  <button class="btn p" id="axAdd">+ إضافة محور</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(ORIGIN+'/naim-apple-sample/'+id+'.html')}">فتح صفحة الباب</a></div>
+  <div class="axg">${AXS.map((a,i)=>`<button type="button" class="axc" data-ax="${i}" aria-pressed="${op===i}"><i>${i+1}</i><span><b>${esc(a.title||'بدون عنوان')}</b><small>${(a.entries||[]).length?(a.entries||[]).length+' مدخل':'لم يُوثَّق بعد'}</small></span></button>`).join('')||'<div class="empty">لا توجد محاور.</div>'}</div>
+  ${op>=0&&AXS[op]?(()=>{const a=AXS[op],E=a.entries||[];return `<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">المحور ${op+1}: ${esc(a.title)}</h3>
+    <div class="acts row"><button class="btn s" id="axEd">تعديل عنوان المحور</button><button class="btn s" id="axUp" ${op?'':'disabled'} aria-label="تقديم المحور">↑</button><button class="btn s" id="axDn" ${op<AXS.length-1?'':'disabled'} aria-label="تأخير المحور">↓</button><button class="btn s d" id="axDel">حذف المحور</button></div></div>
+    <div class="bar"><button class="btn p" id="enAdd">+ إضافة مدخل</button></div>
+    <div class="list">${E.map((en,j)=>{const rg=AXR.find(r=>r[0]===en.region);return `<div class="ent"><div class="t"><h4>${'region' in en?`<span class="rgb" style="background:${rg?rg[2]:'#8E8E93'}">${rg?rg[1]:'منطقة غير محددة'}</span>`:''}${esc(en.name||'بدون اسم')}</h4><p>${esc(en.sub||'')}</p>${en.ref?`<p style="font-size:13px">${esc(en.ref)}</p>`:''}</div>
+      <div class="acts"><button class="btn s" data-ee="${j}">تعديل</button><button class="btn s" data-eu="${j}" ${j?'':'disabled'} aria-label="تقديم ${esc(en.name)}">↑</button><button class="btn s" data-ed="${j}" ${j<E.length-1?'':'disabled'} aria-label="تأخير ${esc(en.name)}">↓</button><button class="btn s" data-em="${j}">نقل</button><button class="btn s d" data-ex="${j}">حذف</button></div></div>`}).join('')||'<div class="empty">لا توجد مداخل في هذا المحور بعد.</div>'}</div></div>`})():'<p class="hint">اضغط على محور لتظهر مداخله.</p>'}
+  <div class="panel" style="margin-top:16px;position:sticky;bottom:0"><div class="row"><button class="btn p" id="axSave" ${dirtyIds.length?'':'disabled'}>نشر${dirtyIds.length?` (${dirtyIds.map(c=>'الباب '+c.n).join('، ')})`:''}</button><button class="btn" id="axUndo" ${dirtyIds.some(c=>c.id===id)?'':'disabled'}>إلغاء ما لم يُنشر في هذا الباب</button>
+  <span class="hint">${Ax.meta[id]&&Ax.meta[id].at?`آخر نشر: ${esc(Ax.meta[id].by||'')} · ${fmt(Ax.meta[id].at)}`:'محتوى هذا الباب كما في ملف الموقع، ولم يُنشر من اللوحة بعد.'}</span></div></div>`;
+  const W=()=>{Ax.draft[id]=AXS;V.axes()};
+  $('#axB').onchange=e=>{Ax.cur=e.target.value;Ax.open=-1;V.axes()};
+  $('#view').querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{Ax.open=Ax.open===+b.dataset.ax?-1:+b.dataset.ax;V.axes()});
+  $('#axAdd').onclick=()=>form('إضافة محور',[{k:'title',l:'عنوان المحور',req:1}],{},async d=>{AXS.push({title:d.title,entries:[]});Ax.open=AXS.length-1;W()},'إضافة');
+  if(op>=0&&AXS[op]){const a=AXS[op];const E=a.entries;
+    $('#axEd').onclick=()=>form('تعديل عنوان المحور',[{k:'title',l:'عنوان المحور',req:1}],a,async d=>{a.title=d.title;W()});
+    $('#axUp').onclick=()=>{[AXS[op-1],AXS[op]]=[AXS[op],AXS[op-1]];Ax.open=op-1;W()};
+    $('#axDn').onclick=()=>{[AXS[op+1],AXS[op]]=[AXS[op],AXS[op+1]];Ax.open=op+1;W()};
+    $('#axDel').onclick=()=>confirmBox(`حذف المحور «${a.title}»${E.length?` ومداخله (${E.length})`:''}؟ لا يُحذف من الموقع إلا بعد النشر.`,async()=>{AXS.splice(op,1);Ax.open=-1;W()},'نعم، احذف');
+    $('#enAdd').onclick=()=>entryForm('إضافة مدخل إلى: '+a.title,hasRegion?{name:'',sub:'',ref:'',region:'',a:[{t:'p',x:''}]}:{name:'',sub:'',ref:'',a:[{t:'p',x:''}]},hasRegion,en=>{E.push(en);W()});
+    $('#view').querySelectorAll('[data-ee]').forEach(b=>b.onclick=()=>{const j=+b.dataset.ee;entryForm('تعديل: '+(E[j].name||''),E[j],hasRegion,en=>{E[j]=en;W()})});
+    $('#view').querySelectorAll('[data-eu],[data-ed]').forEach(b=>b.onclick=()=>{const j=+(b.dataset.eu??b.dataset.ed),k=b.dataset.eu!=null?j-1:j+1;[E[j],E[k]]=[E[k],E[j]];W()});
+    $('#view').querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const j=+b.dataset.ex;confirmBox(`حذف المدخل «${E[j].name}»؟ لا يُحذف من الموقع إلا بعد النشر.`,async()=>{E.splice(j,1);W()},'نعم، احذف')});
+    $('#view').querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{const j=+b.dataset.em;
+      form('نقل «'+(E[j].name||'')+'» إلى محور آخر',[{k:'to',l:'المحور',t:'select',o:AXS.map((x,i)=>[String(i),(i+1)+'. '+x.title]).filter(([v])=>+v!==op)}],{},async d=>{const t=AXS[+d.to];(t.entries=t.entries||[]).push(E[j]);E.splice(j,1);toast('نُقل المدخل. لا يظهر في الموقع حتى تضغط «نشر».');W()},'نقل')});
+  }
+  $('#axUndo').onclick=()=>{Ax.draft[id]=clone(Ax.saved[id]||Ax.file[id]);Ax.open=-1;V.axes()};
+  $('#axSave').onclick=()=>confirmBox(`نشر محتوى: ${dirtyIds.map(c=>'الباب '+c.n+' · '+c.title).join('، ')}؟`,async()=>{
+    for(const c of dirtyIds){await API.put('pages','axes-'+c.id,{data:JSON.stringify(Ax.draft[c.id]),updatedAt:now(),updatedBy:St.me.name});Ax.saved[c.id]=clone(Ax.draft[c.id]);Ax.meta[c.id]={at:now(),by:St.me.name}}
+    await log('محتوى الأبواب',dirtyIds.map(c=>'الباب '+c.n).join('، '),dirtyIds[0].id);
+    toast('نُشر المحتوى. يظهر في صفحة الباب عند فتحها من جديد.');V.axes()},'نعم، انشر');
 };
 
 /* ---------- مناطق العوائل ----------

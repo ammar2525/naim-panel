@@ -580,7 +580,7 @@ V.members=async()=>{
   <p class="hint" style="margin:0 0 12px">${fromPanel?'قائمة هذه العائلة محفوظة من اللوحة.':'هذه القائمة كما في ملف الموقع، ولم تُعدَّل من اللوحة بعد.'}</p>
   ${shown.length?`<div class="mgrid2">${shown.map(([m,i])=>{const k=mKind(m),ph=(m.a||[]).find(b=>b.t==='img'&&b.src);const sub=k==='شخص'?m.title:m.activity;const yrs=k==='شخص'?[m.born,m.died].filter(Boolean).join(' – '):(m.founded?'تأسست '+m.founded:'');
     return `<div class="mc" style="--c:${mColor(k)}"><span class="av">${ph?`<img src="${esc(ph.src)}" alt="">`:(MIC[k]||esc((m.name||'؟').trim().charAt(0)))}</span><span class="kd">${esc(k==='شخص'?'شخصية':k)}</span><h4>${esc(m.name||'بدون اسم')}</h4>${sub?`<p>${esc(sub)}</p>`:''}${yrs?`<p>${esc(yrs)}</p>`:''}
-    <div class="acts"><button class="btn s" data-me="${i}">تعديل</button><button class="btn s" data-mu="${i}" ${i?'':'disabled'} aria-label="تقديم ${esc(m.name)}">↑</button><button class="btn s" data-md="${i}" ${i<list.length-1?'':'disabled'} aria-label="تأخير ${esc(m.name)}">↓</button><button class="btn s d" data-mx="${i}">حذف</button></div></div>`}).join('')}</div>`
+    <div class="acts"><button class="btn s" data-me="${i}">تعديل</button><button class="btn s" data-mu="${i}" ${i?'':'disabled'} aria-label="تقديم ${esc(m.name)}">↑</button><button class="btn s" data-md="${i}" ${i<list.length-1?'':'disabled'} aria-label="تأخير ${esc(m.name)}">↓</button><button class="btn s" data-mv="${i}">نقل</button><button class="btn s d" data-mx="${i}">حذف</button></div></div>`}).join('')}</div>`
     :`<div class="empty">${list.length?'لا توجد بطاقات من هذا النوع.':'لم يُضف أفراد أو مؤسسات لهذه العائلة بعد.'}</div>`}
   <div class="panel" style="margin-top:16px;position:sticky;bottom:0"><div class="row"><button class="btn p" id="mbSave" ${changedFams.length?'':'disabled'}>نشر${changedFams.length?` (${changedFams.length} ${changedFams.length===1?'عائلة':'عوائل'})`:''}</button><button class="btn" id="mbUndo" ${changedFams.length?'':'disabled'}>إلغاء ما لم يُنشر</button>
   <span class="hint">${Mb.updated&&Mb.updated.at?`آخر نشر: ${esc(Mb.updated.by||'')} · ${fmt(Mb.updated.at)}`:'لم يُنشر شيء من هذا القسم بعد.'}</span></div></div>`;
@@ -592,6 +592,10 @@ V.members=async()=>{
   $('#view').querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{const i=+b.dataset.me,a=cur();memForm('تعديل: '+(a[i].name||''),a[i],o=>{a[i]=o;setList(a)})});
   $('#view').querySelectorAll('[data-mu],[data-md]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.mu??b.dataset.md),j=b.dataset.mu!=null?i-1:i+1,a=cur();[a[i],a[j]]=[a[j],a[i]];setList(a)});
   $('#view').querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{const i=+b.dataset.mx,a=cur();confirmBox(`حذف «${a[i].name||'بدون اسم'}» من قائمة ${fam.name}؟ لن يُحذف من الموقع إلا بعد النشر.`,async()=>{a.splice(i,1);setList(a)},'نعم، احذف')});
+  $('#view').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const i=+b.dataset.mv,a=cur(),m=a[i];
+    form('نقل «'+(m.name||'بدون اسم')+'» إلى عائلة أخرى',[{k:'to',l:'العائلة الجديدة',t:'select',o:Mb.fams.filter(f=>f.key!==key).map(f=>[f.key,f.name])}],{},
+      async d=>{const to=Mb.fams.find(f=>f.key===d.to);if(!to)throw{message:'اختر العائلة.'};const t=clone(memOf(to.key,Mb.draft));t.push(m);Mb.draft[to.key]=t;a.splice(i,1);Mb.draft[key]=a;
+        toast('نُقل إلى '+to.name+'. لا يظهر في الموقع حتى تضغط «نشر».');V.members()},'نقل')});
   $('#mbUndo').onclick=()=>{Mb.draft=clone(Mb.saved);V.members()};
   $('#mbSave').onclick=()=>confirmBox(`نشر التغييرات على:\n${changedFams.map(f=>`${f.name}: ${memOf(f.key,Mb.draft).length} بطاقة`).join('\n')}`,async()=>{
     const out=clone(Mb.saved);changedFams.forEach(f=>{out[f.key]=memOf(f.key,Mb.draft)});

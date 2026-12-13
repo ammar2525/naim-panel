@@ -73,26 +73,29 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 </section>
 
 <style>
-.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
-.side{background:var(--side);color:#e8f3f1;padding:22px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:100vh}
+.side{background:var(--card);color:var(--ink);border-inline-start:1px solid var(--line);padding:22px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .side h2{font-size:19px;padding:0 10px 14px}
 .nav{display:flex;flex-direction:column;gap:4px}
-.nav button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:10px;font-weight:500;min-height:22px}
-.nav button[aria-current=true]{background:rgba(255,255,255,.14)}
-.nav button:hover{background:rgba(255,255,255,.08)}
+.nav button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;transition:background .2s}
+.nav .g{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;box-shadow:0 4px 10px -6px rgba(0,0,0,.5)}
+.nav .tx b{display:block;font-weight:700;font-size:15.5px;line-height:1.35}
+.nav .tx small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
+.nav button[aria-current=true]{background:light-dark(#ece3d3,#22302d)}
+.nav button:hover{background:light-dark(#f1ebdf,#1c2927)}
 .nav button:focus-visible{outline:3px solid var(--warn)}
-.navlink{display:flex;align-items:center;padding:11px 12px;margin-top:4px;border-radius:10px;font-weight:500;color:inherit;text-decoration:none;border:1px dashed rgba(255,255,255,.3)}
-.navlink:hover{background:rgba(255,255,255,.08)}
+.navlink{display:flex;align-items:center;padding:11px 12px;margin-top:4px;border-radius:10px;font-weight:500;color:inherit;text-decoration:none;border:1px dashed var(--line)}
+.navlink:hover{background:light-dark(#f1ebdf,#1c2927)}
 @media(max-width:820px){.navlink{display:inline-flex;margin:6px 0 0}}
 .badge{background:var(--warn);color:#fff;border-radius:99px;font-size:12px;padding:0 8px;min-width:22px;text-align:center}
-.who{margin-top:auto;padding:12px;border-top:1px solid rgba(255,255,255,.15);font-size:14px}
-.who .btn{margin-top:8px;width:100%;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)}
+.who{margin-top:auto;padding:12px;border-top:1px solid var(--line);font-size:14px}
+.who .btn{margin-top:8px;width:100%;background:transparent;color:inherit;border-color:var(--line)}
 .main{padding:22px clamp(14px,2.5vw,36px) 50px;width:100%}
 .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
 .top h1{font-size:28px;flex:1 1 200px}
 .note{padding:12px 16px;border-radius:12px;background:var(--soft);margin-bottom:14px;font-size:15px}
 .note.w{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
-@media(max-width:820px){.slogo{max-width:220px}.app{grid-template-columns:1fr}.side{position:static;height:auto;padding:10px}.side h2{padding-bottom:4px}.nav{flex-direction:row;overflow-x:auto;gap:2px}.nav button{white-space:nowrap;gap:6px}.who{display:flex;gap:10px;align-items:center;justify-content:space-between;border:0;padding:6px 10px}.who .btn{width:auto;margin:0}}
+@media(max-width:820px){.slogo{max-width:220px}.app{grid-template-columns:1fr}.side{position:static;height:auto;padding:10px}.side h2{padding-bottom:4px}.nav{flex-direction:row;overflow-x:auto;gap:4px}.nav button{flex:0 0 auto;white-space:nowrap;gap:8px;grid-template-columns:36px auto auto}.nav .g{width:36px;height:36px;font-size:15px}.nav .tx small{display:none}.who{display:flex;gap:10px;align-items:center;justify-content:space-between;border:0;padding:6px 10px}.who .btn{width:auto;margin:0}}
 </style>
 <div id="app" class="app hidden">
   <aside class="side">
@@ -279,10 +282,12 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 /* ---------- التنقل ---------- */
-const TABS=[['home','الرئيسية',()=>true],['edit','تحرير الصفحات',()=>true],['regions','مناطق العوائل',isAdmin],['members','الأفراد والمؤسسات',isAdmin],['requests','طلبات الاعتماد',()=>true],['users','المسؤولون',isAdmin],['pages','الصفحات المربوطة',isAdmin],['log','السجل',isAdmin]];
+const TABS=[['home','الرئيسية',()=>true,'ملخص سريع وقائمة الصفحات.'],['edit','تحرير الصفحات',()=>true,'عدّل النصوص والصور على الصفحة نفسها.'],['chapters','أبواب الملف الشامل',isAdmin,'عناوين الأبواب ووصفها وترتيبها.'],['regions','مناطق العوائل',isAdmin,'منطقة كل عائلة في النعيم.'],['members','الأفراد والمؤسسات',isAdmin,'شخصيات العوائل ومؤسساتها وجمعياتها.'],['requests','طلبات الاعتماد',()=>true,'تعديلات تنتظر الاعتماد.'],['users','المسؤولون',isAdmin,'الحسابات والصلاحيات.'],['pages','الصفحات المربوطة',isAdmin,'الصفحات التي تديرها اللوحة.'],['log','السجل',isAdmin,'كل ما تغيّر ومن غيّره.']];
+const NAVG=['linear-gradient(160deg,#0f6b63,#0a4743)','linear-gradient(160deg,#8a5a2b,#471C03)','linear-gradient(160deg,#c79a4a,#8a5a16)','linear-gradient(160deg,#a47148,#5e3413)','linear-gradient(160deg,#b9935c,#6b4a2e)','linear-gradient(160deg,#d6b26b,#9c6b1e)'];
+const navHTML=()=>TABS.filter(t=>t[2]()).map(([k,l,,d],i)=>`<button data-tab="${k}" aria-current="${St.tab===k}"><span class="g" style="background:${NAVG[i%NAVG.length]}">${i+1}</span><span class="tx"><b>${l}</b><small>${d}</small></span>${k==='requests'&&pendingN()?`<span class="badge">${pendingN()}</span>`:'<span></span>'}</button>`).join('');
 const pendingN=()=>St.requests.filter(r=>r.status==='pending'&&(isAdmin()||r.by===St.me.uid)).length;
 function render(){
-  $('#nav').innerHTML=TABS.filter(t=>t[2]()).map(([k,l])=>`<button data-tab="${k}" aria-current="${St.tab===k}">${l}${k==='requests'&&pendingN()?`<span class="badge">${pendingN()}</span>`:''}</button>`).join('');
+  $('#nav').innerHTML=navHTML();
   $('#meName').textContent=St.me.name;$('#meRole').textContent=isAdmin()?'مدير عام':'مسؤول';
   $('#roleNote').innerHTML=isAdmin()?'':`<div class="note">تعديلاتك تُرسل إلى المدير العام، ولا تظهر في الموقع إلا بعد اعتماده.</div>`;
   $('#pageTitle').textContent=TABS.find(t=>t[0]===St.tab)[1];
@@ -473,9 +478,62 @@ async function saveEdit(){
       Ed.draft=clone(Ed.pub);Ed.push();
       toast('أُرسلت التعديلات إلى المدير العام للاعتماد.');
     }
-    await loadAll();drawProps();$('#nav').innerHTML=TABS.filter(t=>t[2]()).map(([k,l])=>`<button data-tab="${k}" aria-current="${St.tab===k}">${l}${k==='requests'&&pendingN()?`<span class="badge">${pendingN()}</span>`:''}</button>`).join('');
+    await loadAll();drawProps();$('#nav').innerHTML=navHTML();
   },isAdmin()?'نعم، انشر':'نعم، أرسل');
 }
+
+/* ---------- أبواب الملف الشامل ----------
+   قائمة الأبواب تُقرأ أولاً من content.json في موقع النعيم.
+   ما ينشره المدير هنا يُحفظ في pages/chapters-list ويتقدّم على ما في الملف عند عرض الصفحة الرئيسية. */
+const CHC=[['1','بني غامق','linear-gradient(160deg,#8a5a2b,#471C03)'],['2','ذهبي','linear-gradient(160deg,#c79a4a,#8a5a16)'],['3','بني محمر','linear-gradient(160deg,#a47148,#5e3413)'],['4','رملي','linear-gradient(160deg,#b9935c,#6b4a2e)'],['5','ذهبي فاتح','linear-gradient(160deg,#d6b26b,#9c6b1e)'],['6','أخضر بحري','linear-gradient(160deg,#0f6b63,#0a4743)'],['7','أزرق بحري','linear-gradient(160deg,#2f6a9e,#1F4E79)'],['8','بني الخشب','linear-gradient(160deg,#7a4a26,#5E3A1C)']];
+const chColor=c=>{const k=String(c.color||String(c.page||'').replace(/\D/g,'')||'1');return (CHC.find(x=>x[0]===k)||CHC[0])[2]};
+const Ch={file:null,saved:null,draft:null};
+async function loadChapters(){
+  const r=await fetch(ORIGIN+'/naim-apple-sample/content.json?t='+now(),{cache:'no-store'});
+  if(!r.ok)throw{message:'تعذر قراءة قائمة الأبواب من الموقع.'};
+  Ch.file=((await r.json()).chapters)||[];
+  const doc=await API.get('pages','chapters-list').catch(()=>null);
+  Ch.saved=doc&&doc.data?JSON.parse(doc.data):null;Ch.draft=clone(Ch.saved||Ch.file);Ch.updated=doc?{at:doc.updatedAt,by:doc.updatedBy}:null;
+}
+const chPages=()=>{const s=new Map();[...(Ch.file||[]),...(Ch.draft||[])].forEach(c=>c.page&&s.set(c.page,c.page));['ch1.html','ch2.html','ch3.html','ch4.html','ch5.html','ch6.html'].forEach(p=>s.set(p,p));return [...s.keys()]};
+function chForm(title,c,onSave){
+  form(title,[{k:'title',l:'عنوان الباب',req:1},{k:'desc',l:'الوصف القصير'},
+    {k:'page',l:'الصفحة التي يفتحها الباب',t:'select',o:[...chPages().map(p=>[p,p]),['','بدون صفحة بعد']]},
+    {k:'color',l:'لون مربع الرقم',t:'select',o:CHC.map(([v,l])=>[v,l])}],
+    {...c,color:String(c.color||String(c.page||'').replace(/\D/g,'')||'1')},
+    async d=>{const o={title:d.title,desc:d.desc,page:d.page,color:d.color};onSave(o)},'حفظ في القائمة');
+}
+V.chapters=async()=>{
+  if(!Ch.draft){$('#view').innerHTML='<div class="empty">جارٍ تحميل الأبواب…</div>';
+    try{await loadChapters()}catch(e){$('#view').innerHTML=`<div class="empty">${esc(msg(e))}</div>`;return}
+    if(St.tab!=='chapters')return}
+  const list=Ch.draft,base=Ch.saved||Ch.file,dirty=JSON.stringify(list)!==JSON.stringify(base);
+  $('#view').innerHTML=`<style>
+.chl{display:flex;flex-direction:column;gap:8px;max-width:860px}
+.chr{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:16px;padding:12px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.chr .g{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px}
+.chr b{display:block;font-size:17px;line-height:1.4}.chr small{display:block;color:var(--mute);font-size:14px}
+.chr .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:700px){.chr{grid-template-columns:44px minmax(0,1fr)}.chr .g{width:44px;height:44px}.chr .acts{grid-column:1/-1;justify-content:flex-start}}
+</style>
+  <div class="note">هذه أبواب الملف الشامل كما تظهر في الصفحة الرئيسية لموقع النعيم. عدّل العنوان أو الوصف أو اللون أو الترتيب، أو أضف باباً جديداً. لا يتغيّر الموقع حتى تضغط «نشر الأبواب».</div>
+  <div class="bar"><button class="btn p" id="chAdd">+ إضافة باب</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(ORIGIN+'/naim-apple-sample/index.html')}">فتح الصفحة الرئيسية</a></div>
+  <div class="chl">${list.map((c,i)=>`<div class="chr"><span class="g" style="background:${chColor(c)}">${i+1}</span><span><b>${esc(c.title||'بدون عنوان')}</b><small>${esc(c.desc||'')}</small><small dir="ltr" style="text-align:right">${esc(c.page||'بدون صفحة')}</small></span>
+    <span class="acts"><button class="btn s" data-ce="${i}">تعديل</button><button class="btn s" data-cu="${i}" ${i?'':'disabled'} aria-label="تقديم ${esc(c.title)}">↑</button><button class="btn s" data-cd="${i}" ${i<list.length-1?'':'disabled'} aria-label="تأخير ${esc(c.title)}">↓</button><button class="btn s d" data-cx="${i}">حذف</button></span></div>`).join('')||'<div class="empty">لا توجد أبواب.</div>'}</div>
+  <div class="panel" style="margin-top:16px;position:sticky;bottom:0"><div class="row"><button class="btn p" id="chSave" ${dirty?'':'disabled'}>نشر الأبواب</button><button class="btn" id="chUndo" ${dirty?'':'disabled'}>إلغاء ما لم يُنشر</button>
+  <span class="hint">${Ch.updated&&Ch.updated.at?`آخر نشر: ${esc(Ch.updated.by||'')} · ${fmt(Ch.updated.at)}`:'القائمة كما في ملف الموقع، ولم تُنشر من اللوحة بعد.'}</span></div></div>
+  <p class="hint">تغيير عنوان الباب هنا يغيّره في قائمة الصفحة الرئيسية. أما العنوان داخل صفحة الباب نفسها فيُعدَّل من «تحرير الصفحات».</p>`;
+  const set=a=>{Ch.draft=a;V.chapters()};
+  $('#chAdd').onclick=()=>chForm('إضافة باب',{color:'1',page:''},o=>set([...clone(list),o]));
+  $('#view').querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ce,a=clone(list);chForm('تعديل: '+(a[i].title||''),a[i],o=>{a[i]=o;set(a)})});
+  $('#view').querySelectorAll('[data-cu],[data-cd]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.cu??b.dataset.cd),j=b.dataset.cu!=null?i-1:i+1,a=clone(list);[a[i],a[j]]=[a[j],a[i]];set(a)});
+  $('#view').querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{const i=+b.dataset.cx,a=clone(list);confirmBox(`حذف «${a[i].title}» من قائمة الأبواب؟ صفحة الباب نفسها لا تُحذف، ويختفي الباب من القائمة بعد النشر فقط.`,async()=>{a.splice(i,1);set(a)},'نعم، احذف')});
+  $('#chUndo').onclick=()=>{Ch.draft=clone(base);V.chapters()};
+  $('#chSave').onclick=()=>confirmBox(`نشر قائمة الأبواب (${list.length} أبواب)؟\n${list.map((c,i)=>`${i+1}. ${c.title}`).join('\n')}`,async()=>{
+    await API.put('pages','chapters-list',{data:JSON.stringify(list),updatedAt:now(),updatedBy:St.me.name});
+    await log('أبواب الملف الشامل','نشر قائمة الأبواب ('+list.length+')','naim');
+    Ch.saved=clone(list);Ch.updated={at:now(),by:St.me.name};toast('نُشرت الأبواب. تظهر في الصفحة الرئيسية عند فتحها من جديد.');V.chapters()},'نعم، انشر');
+};
 
 /* ---------- مناطق العوائل ----------
    قائمة العوائل تُقرأ من ch6.json في موقع النعيم (المحوران الأول والثاني).

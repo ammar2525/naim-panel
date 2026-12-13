@@ -279,7 +279,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 /* ---------- التنقل ---------- */
-const TABS=[['home','الرئيسية',()=>true],['edit','تحرير الصفحات',()=>true],['requests','طلبات الاعتماد',()=>true],['users','المسؤولون',isAdmin],['pages','الصفحات المربوطة',isAdmin],['log','السجل',isAdmin]];
+const TABS=[['home','الرئيسية',()=>true],['edit','تحرير الصفحات',()=>true],['regions','مناطق العوائل',isAdmin],['requests','طلبات الاعتماد',()=>true],['users','المسؤولون',isAdmin],['pages','الصفحات المربوطة',isAdmin],['log','السجل',isAdmin]];
 const pendingN=()=>St.requests.filter(r=>r.status==='pending'&&(isAdmin()||r.by===St.me.uid)).length;
 function render(){
   $('#nav').innerHTML=TABS.filter(t=>t[2]()).map(([k,l])=>`<button data-tab="${k}" aria-current="${St.tab===k}">${l}${k==='requests'&&pendingN()?`<span class="badge">${pendingN()}</span>`:''}</button>`).join('');
@@ -476,6 +476,48 @@ async function saveEdit(){
     await loadAll();drawProps();$('#nav').innerHTML=TABS.filter(t=>t[2]()).map(([k,l])=>`<button data-tab="${k}" aria-current="${St.tab===k}">${l}${k==='requests'&&pendingN()?`<span class="badge">${pendingN()}</span>`:''}</button>`).join('');
   },isAdmin()?'نعم، انشر':'نعم، أرسل');
 }
+
+/* ---------- مناطق العوائل ----------
+   قائمة العوائل تُقرأ من ch6.json في موقع النعيم (المحوران الأول والثاني).
+   اختيار المدير يُحفظ في pages/family-regions ويتقدّم على ما في الملف عند عرض الموقع. */
+const REG=[['east','نعيم شرق','#0E7C86'],['center','نعيم وسط','#6D4C9F'],['south','نعيم جنوب','#D35400'],['west','نعيم غرب','#1F5FAD'],['burhama','البرهامة','#3F8F3A'],['','غير محددة','#8E8E93']];
+const regName=v=>(REG.find(r=>r[0]===v)||REG[5])[1];
+const Rg={fams:null,saved:{},draft:{},err:''};
+const nzF=n=>String(n||'').replace(/^آل\s+/,'').trim();
+async function loadRegions(){
+  const r=await fetch(ORIGIN+'/naim-apple-sample/ch6.json?t='+now(),{cache:'no-store'});
+  if(!r.ok)throw{message:'تعذر قراءة قائمة العوائل من الموقع.'};
+  const D=await r.json(),FM=new Map();
+  (D.axes||[]).slice(0,2).forEach(a=>(a.entries||[]).forEach(e=>{if(!('region' in e))return;const k=nzF(e.name);const o=FM.get(k);
+    if(!o)FM.set(k,{key:k,name:e.name,file:e.region||''});else if(!o.file&&e.region)o.file=e.region}));
+  Rg.fams=[...FM.values()];
+  const doc=await API.get('pages','family-regions').catch(()=>null);
+  Rg.saved=doc&&doc.data?JSON.parse(doc.data):{};Rg.draft=clone(Rg.saved);Rg.updated=doc?{at:doc.updatedAt,by:doc.updatedBy}:null;
+}
+const regOf=(f,m)=>(f.key in m)?m[f.key]:f.file;
+V.regions=async()=>{
+  if(!Rg.fams){$('#view').innerHTML='<div class="empty">جارٍ تحميل العوائل…</div>';
+    try{await loadRegions()}catch(e){$('#view').innerHTML=`<div class="empty">${esc(msg(e))}</div>`;return}
+    if(St.tab!=='regions')return}
+  const dirty=JSON.stringify(Rg.draft)!==JSON.stringify(Rg.saved);
+  const changed=Rg.fams.filter(f=>regOf(f,Rg.draft)!==regOf(f,Rg.saved));
+  const flt=Rg.flt??'*';
+  const counts=Object.fromEntries(REG.map(([v])=>[v,Rg.fams.filter(f=>regOf(f,Rg.draft)===v).length]));
+  const list=Rg.fams.filter(f=>flt==='*'||regOf(f,Rg.draft)===flt);
+  $('#view').innerHTML=`<div class="note">اختر منطقة كل عائلة ثم اضغط «نشر المناطق». تنتقل العائلة في الموقع إلى مجموعة منطقتها في صفحة «الباب 6 · العوائل» وفي صفحة العائلة نفسها. العائلة التي لم تتأكد من منطقتها اتركها «غير محددة».</div>
+  <div class="bar"><select id="rgF" aria-label="عرض العوائل حسب المنطقة"><option value="*">كل العوائل (${Rg.fams.length})</option>${REG.map(([v,l])=>`<option value="${v}" ${flt===v?'selected':''}>${l} (${counts[v]})</option>`).join('')}</select></div>
+  <div class="list">${list.map(f=>{const v=regOf(f,Rg.draft),c=(REG.find(r=>r[0]===v)||REG[5])[2];return `<div class="item" style="border-inline-start:6px solid ${c};align-items:center"><div class="t"><h4>${esc(f.name)}${regOf(f,Rg.saved)!==v?' <span class="tag pending">تغيّرت ولم تُنشر</span>':''}</h4><p>${(f.key in Rg.saved)?'محددة من اللوحة':'كما في ملف الموقع: '+esc(regName(f.file))}</p></div><select data-fam="${esc(f.key)}" style="width:auto;min-width:170px" aria-label="منطقة ${esc(f.name)}">${REG.map(([rv,rl])=>`<option value="${rv}" ${rv===v?'selected':''}>${rl}</option>`).join('')}</select></div>`}).join('')||'<div class="empty">لا توجد عوائل في هذه المنطقة.</div>'}</div>
+  <div class="panel" style="margin-top:16px;position:sticky;bottom:0"><div class="row"><button class="btn p" id="rgSave" ${dirty&&changed.length?'':'disabled'}>نشر المناطق${changed.length?` (${changed.length})`:''}</button><button class="btn" id="rgUndo" ${dirty?'':'disabled'}>إلغاء ما لم يُنشر</button>
+  <span class="hint">${Rg.updated&&Rg.updated.at?`آخر نشر: ${esc(Rg.updated.by||'')} · ${fmt(Rg.updated.at)}`:'لم تُنشر مناطق من اللوحة بعد.'}</span></div></div>`;
+  $('#rgF').onchange=e=>{Rg.flt=e.target.value;V.regions()};
+  $('#view').querySelectorAll('[data-fam]').forEach(s=>s.onchange=()=>{const f=Rg.fams.find(x=>x.key===s.dataset.fam);
+    if(s.value===f.file&&!(f.key in Rg.saved))delete Rg.draft[f.key];else Rg.draft[f.key]=s.value;V.regions()});
+  $('#rgUndo').onclick=()=>{Rg.draft=clone(Rg.saved);V.regions()};
+  $('#rgSave').onclick=()=>confirmBox(`نشر هذه التغييرات؟\n${changed.map(f=>`${f.name}: ${regName(regOf(f,Rg.saved))} ← ${regName(regOf(f,Rg.draft))}`).join('\n')}`,async()=>{
+    await API.put('pages','family-regions',{data:JSON.stringify(Rg.draft),updatedAt:now(),updatedBy:St.me.name});
+    await log('مناطق العوائل',changed.map(f=>`${f.name} ← ${regName(regOf(f,Rg.draft))}`).slice(0,6).join('؛ '),'ch6');
+    Rg.saved=clone(Rg.draft);Rg.updated={at:now(),by:St.me.name};toast('نُشرت المناطق. تظهر في الموقع عند فتحه من جديد.');V.regions()},'نعم، انشر');
+};
 
 /* ---------- الطلبات ---------- */
 V.requests=()=>{
